@@ -1,4 +1,4 @@
-"""Verify the release offline and optionally exercise both policies on CPU."""
+"""Verify the release offline and optionally exercise the released policies on CPU."""
 
 from pathlib import Path
 import argparse
@@ -42,7 +42,46 @@ def verify():
             k = row["model"]
             check(len(pairs), int(row["N"]), k)
             check(sum(int(x[k]) for x in pairs) / len(pairs), float(row["success"]), k)
-    print("OK: 3 datasets, 2 checkpoints and 8 independent test results")
+    scores = {}
+    with open("results/episodes.csv") as f:
+        for r in csv.DictReader(f):
+            key = int(r["scene"]), int(r["rep"])
+            group = scores.setdefault(r["model"], {})
+            check(key in group, False, key)
+            check(int(r["success"]), int(float(r["max_coverage"]) > .95), key)
+            group[key] = int(r["success"])
+    with open("results/all_models.csv") as f:
+        models = list(csv.DictReader(f))
+    check(len(models), 15, "models")
+    check(set(scores), {r["model"] for r in models}, "model keys")
+    for r in models:
+        k, n = r["model"], int(r["N"])
+        check(set(scores[k]), {(s, j) for s in range(710000, 710200)
+                               for j in range(n // 200)}, k)
+        check(sum(scores[k].values()) / n, float(r["success"]), k)
+    for r in pairs:
+        for k in r.keys() - {"scene", "rep"}:
+            check(scores[k][int(r["scene"]), int(r["rep"])], int(r[k]), k)
+    print("OK: 3 datasets, 4 checkpoints, 15 models,", sum(map(len, scores.values())), "episodes")
+
+
+def replay():
+    from env import PushTEnv
+    import numpy as np
+    with open("results/examples.csv") as f:
+        for r in csv.DictReader(f):
+            step = int(r["step"])
+            if step == 1:
+                env = PushTEnv(legacy=True)
+                env.seed(int(r["scene"]))
+                obs = env.reset()
+            expected = [float(r[k]) for k in ("x", "y", "block_x", "block_y", "angle")]
+            np.testing.assert_allclose(obs, expected, atol=1e-5, rtol=0)
+            action = np.array([float(r["action_x"]), float(r["action_y"])])
+            obs, _, done, info = env.step(action)
+            np.testing.assert_allclose(info["coverage"], float(r["coverage"]), atol=1e-6)
+            check(done, bool(float(r["done"])), step)
+    print("OK: physics replay of all three published examples")
 
 
 def smoke():
@@ -65,3 +104,4 @@ if __name__ == "__main__":
     verify()
     if args.smoke:
         smoke()
+        replay()
