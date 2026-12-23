@@ -1,35 +1,43 @@
 # HPC_Project_PushT
 
-26Fall HPC final project · PushT 异构流式控制
+26Fall HPC final project · 用一个流式 Transformer 同时预测接触边和推杆动作。
 
-**[先读实验交接文档](HANDOFF.md)** · [PDF](docs/Handoff.pdf) · [独立测试表](results/architecture_ablation.csv) · [视觉诊断](results/visual_D1.csv) · [同场视频](media/V6_CNN16_State8.mp4)
+**[实验交接](docs/HANDOFF.md)**　·　[独立测试](results/independent_test.csv)　·　[视觉对照](results/vision_dev20.csv)
 
-当前版本冻结于 2026-12-23 14:03（北京时间）。I-MR2 的状态输入独立测试成功率为 87.88%。视觉方向仍在训练，R2 第 20 轮 EMA 开发集为 25.63%。二者的输入、训练进度和评估集均不同。
+## 两个可以直接运行的模型
 
-## 快速验证
+| 权重 | 用途 | 独立测试成功率 |
+|---|---|---:|
+| [I-MR2](models/I-MR2.pt) | 主模型。决策状态每两步更新，运动状态每步更新 | **87.88%** |
+| [State8](models/State8.pt) | H-R 主体的低维状态参照，供视觉实验对比 | 82.44% |
 
-GitHub 中的 D2 数组使用无损压缩。先运行 restore_data.py 解压并检查哈希。完整 ZIP 已含解压后的数组。
+两个模型均使用物体真值状态。表中结果来自 D1、训练种子 42、200 个独立场景各 8 次采样。视觉分支仅保留同条件对照，尚未确定最终视觉模型。
 
-在独立工作目录内使用 Linux、Python 3.11。原训练环境用 PyTorch 2.8.0 + CUDA 12.8。只做数据检查可仅安装 NumPy。
+## 快速开始
+
+在仓库根目录运行。第一条命令仅需 Python 3.11 标准库，检查数据和权重、解压 D2，并从 1,600 条配对记录复核八组成功率。
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-python restore_data.py
-python smoke_handoff.py --data-only
-python smoke_handoff.py
+python3 src/verify.py
 ```
 
-最后一步用 CPU 在开发场景 200008 各跑 8 步，不写入训练结果。只加载来自可信来源并已核验的 PyTorch 文件。完整性检查可运行 `shasum -a 256 -c SHA256SUMS`。如需生成训练图像，先确认磁盘空间充足，再运行 `python vision_data.py 128 D1`。仅做回放不需要生成图像缓存。
+在 Linux 环境安装依赖后，可用 CPU 执行两组短闭环回放。
 
-## 文件入口
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python src/verify.py --smoke
+```
 
-- 数据与评估划分在 `data/`、`dataset_audit/`、`seeds/`。视觉验收记录在 `archive/vision_checks/`。
-- 训练从 `fit.py` 进入，采样与优化见 `engine.py`。网络见 `network.py`、`visual6.py` 和 `hybrid_pusht/core.py`。
-- 闭环推理见 `roll.py`，评估见 `evaluate6.py`。反事实与探针见 `vision_diag.py`，配对统计见 `paired6.py`。
-- `runs/` 含精选权重及逐组记录，`results/` 含汇总。原始进度表由后台定期刷新，单组最新数字以对应目录的逐场景 CSV 为准。
-- `history/` 为 V4、V5 的历史材料，`media/` 为视频和测量数据。旧版说明中的文件路径以旧版运行环境为准。
-- `EXPERIMENT_SPEC.md` 是最初方案。后续调整见交接文档。调度脚本依赖原集群目录和设备配置，复现单组无需启动队列。
+## 仓库导航
 
-此快照不含服务器登录配置、优化器断点或在线队列状态。参考环境许可证见 [reference/LICENSE](reference/LICENSE)。该许可证仅针对相应上游实现，数据与模型应分别核对来源及使用条件。
+| 目录 | 内容 |
+|---|---|
+| [docs](docs/) | 交接文档、同场多路径与视觉干预视频 |
+| [src](src/) | 训练、推理、评估、环境和实验配置 |
+| [data](data/) | D1、D2-N、D2-PR 数据与校验信息 |
+| [models](models/) | 通过开发集选模的两份权重 |
+| [results](results/) | 独立测试、配对统计与视觉诊断 |
+
+实验设计、训练命令、评估规则和后续取舍见[交接文档](docs/HANDOFF.md)。生成的训练日志、断点和图像缓存不进入版本库。

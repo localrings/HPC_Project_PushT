@@ -1,2 +1,0 @@
-model,epoch,tag,success,score,max_coverage,final_reward,success_steps,N,severe,failure_coverage,jerk
-B-R_D1_42,80,raw,0.15,0.8613357036994239,0.8197390180474656,0.7355442552831812,209.0,200,0.175,0.7950222570758266,1.8300269113382308
