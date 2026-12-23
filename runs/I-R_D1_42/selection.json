@@ -1,0 +1,38 @@
+{
+  "joint": {
+    "key": "raw100",
+    "epoch": 100,
+    "tag": "raw",
+    "dev30_score": 0.9801939398030506,
+    "dev30_success": 0.7,
+    "success": 0.70875,
+    "score": 0.9758639161915903,
+    "max_coverage": 0.9331072825917022,
+    "final_reward": 0.9538436940455299,
+    "success_steps": 187.85185185185185
+  },
+  "score": {
+    "key": "raw100",
+    "epoch": 100,
+    "tag": "raw",
+    "dev30_score": 0.9801939398030506,
+    "dev30_success": 0.7,
+    "success": 0.70875,
+    "score": 0.9758639161915903,
+    "max_coverage": 0.9331072825917022,
+    "final_reward": 0.9538436940455299,
+    "success_steps": 187.85185185185185
+  },
+  "success": {
+    "key": "raw100",
+    "epoch": 100,
+    "tag": "raw",
+    "dev30_score": 0.9801939398030506,
+    "dev30_success": 0.7,
+    "success": 0.70875,
+    "score": 0.9758639161915903,
+    "max_coverage": 0.9331072825917022,
+    "final_reward": 0.9538436940455299,
+    "success_steps": 187.85185185185185
+  }
+}

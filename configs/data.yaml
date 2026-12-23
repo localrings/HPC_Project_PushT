@@ -1,0 +1,9 @@
+gap: 0.25
+penetration: 1.0
+margin: 0.25
+wall: 1.0
+stable: 3
+bridge: 1
+bridge_gap: 2.0
+lookahead: 30
+barrier: 3

@@ -1,0 +1,8 @@
+torch==2.8.0
+numpy==1.26.4
+gym==0.26.2
+pymunk==6.11.1
+shapely==2.2.0
+PyYAML==6.0.5
+pillow==13.0.0
+imageio-ffmpeg==0.8.2

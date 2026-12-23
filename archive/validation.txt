@@ -1,0 +1,32 @@
+D1 186843 1206
+D2-N 316054 2046
+D2-PR 337035 2109
+runs/I-MR2_D1_42/best_joint.pt 100 ema 8 OK
+runs/J-CF_D1_42/best_joint.pt 100 ema 8 OK
+runs/MR2-CF_D1_42/best_joint.pt 90 ema 8 OK
+runs/I-MR2-CF_D1_42/best_joint.pt 100 ema 8 OK
+runs/MR2-R_D1_42/best_joint.pt 90 raw 8 OK
+runs/J-R_D1_42/best_joint.pt 75 raw 8 OK
+runs/I-R_D1_42/best_joint.pt 100 raw 8 OK
+runs/H-R_D1_42/best_joint.pt 50 raw 8 OK
+runs/H-R_D1_42_state8/best_joint.pt 90 ema 8 OK
+runs/H-R_D1_42_cnn16/checkpoints/ema40.pt 40 ema 8 OK
+runs/H-R_D1_42_R2/checkpoints/ema10.pt 10 ema 8 OK
+runs/H-R_D1_42_R2/checkpoints/raw20.pt 20 raw 8 OK
+runs/H-R_D1_42_R2/checkpoints/ema20.pt 20 ema 8 OK
+runs/H-R_D1_42_cnn16_pose/checkpoints/ema20.pt 20 ema 8 OK
+5d03f20b03655901a3a6f98c8d6ec6d734c4f4610d0e1b58f934c268522eb1f1  runs/I-MR2_D1_42/best_joint.pt
+245bf3b9ef6881ea68308b829e74797fadd3c881eb1defff228936cdea0fa14f  runs/J-CF_D1_42/best_joint.pt
+1dd125a948055499d2933997aa439fde4cadec9bfd0b8b571b549274057bcc53  runs/MR2-CF_D1_42/best_joint.pt
+06c0b3da102384837aff28da6260ce1b58d1cdf0a5bb83470814bb5962b452f4  runs/I-MR2-CF_D1_42/best_joint.pt
+663461a4403e560e2653f3a4c2259fa6feaa4830fd5823bfc846705b5cb6730a  runs/MR2-R_D1_42/best_joint.pt
+1c992709825ff5f5ae3b93996495e7686a3b039620d92b872af5aca25e95a06e  runs/J-R_D1_42/best_joint.pt
+68c963a556be6f37b0e57bfdcc362fdfc54d5a49c1792b190c7bbd5379e9281d  runs/I-R_D1_42/best_joint.pt
+d3edced1d3cbc82337c3ba39f2a9ac7000dc456c424fb21bd8eae81c6d39ae5d  runs/H-R_D1_42/best_joint.pt
+bcabebd595937aa6a8f01798b5f98cf8916adfd3f9f815e51e027526584d1077  runs/H-R_D1_42_state8/best_joint.pt
+ffaef080273383012eb8afe127ae43e1320207f5a61863a7dfd8e13c736e0eb5  runs/H-R_D1_42_cnn16/checkpoints/ema40.pt
+8ed31d6f2730d5135bb937dc7ac85e7eb0b8bccf5a4ccaaf9b092d5d6e6b7f5a  runs/H-R_D1_42_R2/checkpoints/ema10.pt
+2ef9be72eb80b6d528b7c3653166b789822d4fd29a896057147ca9ce86747757  runs/H-R_D1_42_R2/checkpoints/raw20.pt
+6b25655665ac6753aa299e4fd375d5274e471f86f95a3b88ca4431e840b33d59  runs/H-R_D1_42_R2/checkpoints/ema20.pt
+3fb35a423c7538555a45b712b8eda1642a1607a10033fa7211045090f2040266  runs/H-R_D1_42_cnn16_pose/checkpoints/ema20.pt
+f37072fd47e89c5e827621c5baffa7500819f7896bbacec160b1a16c560e07ec  weights/resnet18-f37072fd.pth

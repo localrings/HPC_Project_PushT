@@ -1,0 +1,56 @@
+data: data/mixed.npz
+eta_mean_squared_error: 1.0
+eval:
+  decode: argmax
+  dev:
+  - 200000
+  - 200029
+  every: 5
+  lags:
+  - 1
+  - 2
+  - 4
+  - 8
+  - 16
+  - 32
+  max_steps: 300
+  temperature: 1.0
+  test:
+  - 100000
+  - 100099
+flow:
+  H: 16
+  k: 5.0
+  phase: true
+  rd: 1
+  rm: 1
+  sigma0: 0.1
+loss:
+  alpha: 0.0
+  detach_responsibility: true
+  edge_weight: 0.2
+  sigma_velocity: 1.0
+  strategy: none
+model:
+  classes: 8
+  dim: 256
+  dropout: 0.0
+  edge_dim: 32
+  ff: 1024
+  frequencies: 8
+  heads: 4
+  hidden: 256
+  layers: 4
+sampling:
+  human: 32046
+  v3: 128186
+seed: 42
+train:
+  amp: bf16
+  batch: 32
+  clip: 1.0
+  epochs: 100
+  graph: false
+  lr: 0.0003
+  tbptt: 32
+  weight_decay: 0.0001

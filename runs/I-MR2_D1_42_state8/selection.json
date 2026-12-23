@@ -1,0 +1,38 @@
+{
+  "joint": {
+    "key": "ema35",
+    "epoch": 35,
+    "tag": "ema",
+    "dev30_score": 0.9351348611110566,
+    "dev30_success": 0.4625,
+    "success": 0.42625,
+    "score": 0.9158780241843181,
+    "max_coverage": 0.8731332117172224,
+    "final_reward": 0.8556326655025694,
+    "success_steps": 191.83870967741936
+  },
+  "score": {
+    "key": "ema35",
+    "epoch": 35,
+    "tag": "ema",
+    "dev30_score": 0.9351348611110566,
+    "dev30_success": 0.4625,
+    "success": 0.42625,
+    "score": 0.9158780241843181,
+    "max_coverage": 0.8731332117172224,
+    "final_reward": 0.8556326655025694,
+    "success_steps": 191.83870967741936
+  },
+  "success": {
+    "key": "ema35",
+    "epoch": 35,
+    "tag": "ema",
+    "dev30_score": 0.9351348611110566,
+    "dev30_success": 0.4625,
+    "success": 0.42625,
+    "score": 0.9158780241843181,
+    "max_coverage": 0.8731332117172224,
+    "final_reward": 0.8556326655025694,
+    "success_steps": 191.83870967741936
+  }
+}

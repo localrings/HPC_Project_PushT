@@ -1,0 +1,3 @@
+loss:
+  edge_weight: 0.2
+  strategy: soft

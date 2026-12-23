@@ -1,0 +1,31 @@
+{
+  "code": {
+    "queue6.py": "9b12eca1e173a8fc0f0f884ec7780ccc3554668ff02d297cbeb58e1a5178e1ae",
+    "audit.py": "c6df40300f9b452867cf96fb419bcf66effdf598c83e7bb6defecb28081142d2",
+    "train5.py": "11edee3d924064f988c84ee5beee8b2893ed596b0886e63875b4635d07a18a1d",
+    "freeze.py": "4e7201e2b1b3ec78f8e55e1ae15c446406c7fb919d501335052f02df0fe3940f",
+    "pixels.py": "11be339e3e0ea79374e7a06c6fa58fab35ce7a89d7bd53c76ab7e41ed269da3c",
+    "loss6.py": "65a75bff24bd34b4fd133ebbf8dc664a1c21a6ffa2d50006a8dd2360e5dd5914",
+    "evaluate6.py": "4676568aa31d9a01ad60425e1710f7bb9192522765db4df51eb56c379beb8af1",
+    "vision_data.py": "ea2fa22888f0c225da5c70584a846c82953bdc9032a32f226a7afeef084a23d3",
+    "roll.py": "1140e2f6896540537a35983b486e5e2be202a8614cd903696f242751a8de389c",
+    "bench.py": "5561a7c6e9a919e3f3bc5d6da91677db27ba73892cbc59597bcc19eb5cc2243b",
+    "fit.py": "7994a593fe55f29b9100a3a218d0cb0eda7151c215ab85d295cfa81bca189ec2",
+    "sim.py": "e1c98a0f05355361d9d663162e1e78fdc8ea69a03f5dafd16c5deb2aaf1e5adc",
+    "generate6.py": "6713d1a75a484258504f9a8a38b509eb9339f32ca3e7a4b42608d6c086ff9bce",
+    "plan.py": "6baf1979c90d277dce37d294d4d2a02d1ee7d098a053d850eb1204cf9aab440b",
+    "checks.py": "5f151a2ca65b6f45c64a18fd779987256f4c2c0885fb78e4399e03ea19ea9a2f",
+    "network.py": "88d5d286a62e70704ee3b75486013f71812aa0d895b9b69844749cc5142fb239",
+    "bench6.py": "cd4b821ba2ad5a76aa196460f66d971b71570079f12039aa28c65459d3b9f1a2",
+    "engine.py": "ac3e151601eab081eabe27b22006c7a23d35d3025e5f9f6ffaa07191d07313f6",
+    "controlled.py": "5b4c581a819cd7e6f7e0901898cfa45ddc909547eb3bedccde67307a52047526"
+  },
+  "commit": null,
+  "gpu": "7",
+  "device": "NVIDIA RPBZZZ6",
+  "torch": "2.8.0+cu128",
+  "parameters": 3385642,
+  "data": "8e56ece0bedbad48690c5266405664f285cfedb8bd0a536657ccd32f134db9aa",
+  "seed": 42,
+  "source": "train"
+}

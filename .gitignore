@@ -1,0 +1,14 @@
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
+.env*
+*.pem
+*.key
+*.lock
+data/vision/*/
+logs/
+status.json
+runs/*/last.pt
+*.tmp
+*.partial
