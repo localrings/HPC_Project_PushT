@@ -22,9 +22,9 @@ A robot can push the same object from several sides. Averaging those motions can
 
 | [Joint generation · 15 s](docs/demo/stream.mp4?raw=true) | [Contact intervention · 25 s](docs/demo/control.mp4?raw=true) |
 |:---:|:---:|
-| [![Contact decision and action](docs/demo/stream.jpg)](docs/demo/stream.mp4?raw=true) | [![Free and forced edge](docs/demo/control.jpg)](docs/demo/control.mp4?raw=true) |
+| [![Contact decision and action](docs/demo/stream.gif)](docs/demo/stream.mp4?raw=true) | [![Free and forced edge](docs/demo/control.gif)](docs/demo/control.mp4?raw=true) |
 | [Fine control · 30 s](docs/demo/precision.mp4?raw=true) | [Vision · 20 s](docs/demo/vision.mp4?raw=true) |
-| [![Fully discrete and hybrid](docs/demo/precision.jpg)](docs/demo/precision.mp4?raw=true) | [![RGB input and annotated rollout](docs/demo/vision.jpg)](docs/demo/vision.mp4?raw=true) |
+| [![Fully discrete and hybrid](docs/demo/precision.gif)](docs/demo/precision.mp4?raw=true) | [![RGB input and annotated rollout](docs/demo/vision.gif)](docs/demo/vision.mp4?raw=true) |
 
 **Blue** marks the selected edge, **green** the action increment (arrow scaled ×3), and **orange** the forced edge. The intervention pairs free control on the left with a 12-step override on the right. Fine control pairs fully discrete on the left with hybrid on the right. Vision pairs the reconstructed RGB input with the annotated outcome.
 
