@@ -5,7 +5,7 @@
 
 **S-R 主模型** · 三种子成功率 **89.04% ± 0.56 个百分点** · 331 万参数 · 单步控制 P50 **1.51 ms**
 
-[方法与复现](docs/HANDOFF.md) · [主模型权重](models/S-R.pt?raw=true) · [逐次结果](results/episodes.csv) · [附录与验收边界](docs/APPENDIX.md) · [课程任务书](docs/HPC-Assignment.pdf)
+[方法与复现](docs/HANDOFF.md) · [主模型权重](models/S-R.pt?raw=true) · [逐次结果](results/episodes.csv) · [附录与验收边界](docs/APPENDIX.md) · [数据集生成](docs/DATASET.md) · [课程任务书](docs/HPC-Assignment.pdf)
 
 ## 先看一次闭环控制
 
@@ -57,4 +57,4 @@ B-R 到 F-R 提升 **16.81 个百分点**，按场景配对的 95% 区间为 +10
 
 视觉前端使用预训练 ResNet-18 的 64 个空间特征。换成图像后 S-R 平均下降 30.87 个百分点，视觉仍是主要局限。
 
-以上均来自[已有独立比较集](results/independent_test.csv)，每个训练种子测试 200 个场景，随机策略每场景 8 次全部计分，确定性策略每场景一次。尚未使用最终确认集。[AI 辅助记录](ai_usage.md)
+以上均来自[已有独立比较集](results/independent_test.csv)，每个训练种子测试 200 个场景，随机策略每场景 8 次全部计分，确定性策略每场景一次。尚未使用最终确认集。
