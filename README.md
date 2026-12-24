@@ -29,7 +29,7 @@ A robot can push the same object from several sides. Averaging those motions can
 
 **Blue** marks the selected edge, **green** the action increment (arrow scaled ×3), and **orange** the forced edge. The intervention pairs free control on the left with a 12-step override on the right. Fine control pairs fully discrete on the left with hybrid on the right. Vision pairs the reconstructed RGB input with the annotated outcome.
 
-These clips show selected rollouts from the original comparison and development sets. Their closing statistics refer to those sets. The frozen confirmation results appear below. Open the downloaded HTML locally to pause, step, change speed or switch scenes. All data are embedded.
+The clips replay selected original rollouts. Fine control and vision end with **frozen confirmation** metrics. The contact intervention reports the separate development-set experiment. Open the downloaded HTML locally to pause, step, change speed or switch scenes. All data are embedded.
 
 ## Method
 
