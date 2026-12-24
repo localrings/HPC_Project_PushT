@@ -29,7 +29,7 @@ A robot can push the same object from several sides. Averaging those motions can
 
 **Blue** marks the selected edge, **green** the action increment (arrow scaled ×3), and **orange** the forced edge. The intervention pairs free control on the left with a 12-step override on the right. Fine control pairs fully discrete on the left with hybrid on the right. Vision pairs the reconstructed RGB input with the annotated outcome.
 
-The clips replay selected original rollouts. Fine control and vision end with **frozen confirmation** metrics. The contact intervention reports the separate development-set experiment. Open the downloaded HTML locally to pause, step, change speed or switch scenes. All data are embedded.
+All clips and player examples use [selected confirmation scenes](docs/replays.csv). End cards summarize the full eligible sample for each comparison. The intervention is a supplementary experiment. Open the downloaded HTML locally to pause, step, change speed or switch scenes. All data are embedded.
 
 ## Method
 
@@ -111,7 +111,11 @@ Joint chain success was **80.67% vs. 60.83%**. It uses only the first draw per s
 
 ### Physical intervention
 
-On matched development-set prefixes, overriding the decision for 12 steps increased hits on the second-nearest reachable edge from **22.19% to 55.69%**. A hit requires three consecutive unique contacts within 32 steps. Task success fell from 91.26% to 87.30%. Steering contact can disrupt the original plan. [789 triggered pairs](results/intervention_trials.csv) · [Scene-weighted statistics](results/intervention.csv)
+**Confirmation scenes · supplementary experiment.** Forcing the second-nearest reachable edge for 12 steps increased its stable contact rate from **19.55% to 48.82%** (+29.27 percentage points, paired 95% interval +23.97 to +34.61). Task success fell from **91.56% to 87.00%** (−4.56 points, interval −6.86 to −2.31). Steering contact can disrupt the original plan.
+
+We reused frozen HSP seed 42 after the primary evaluation. Of 200 scenes × 8 draws, 1,572 met the geometric trigger. Each branch shared the original prefix and sampling noise. A hit requires three consecutive steps with the target as the sole contact edge within 32 steps of the trigger. We averaged triggered draws within each scene, weighted scenes equally and bootstrapped 5,000 sets of paired scenes. [Trial windows](results/confirmation/intervention_trials.csv) · [All three overrides](results/confirmation/intervention.csv)
+
+The earlier development experiment gave 22.19% → 55.69% target hits and 91.26% → 87.30% task success. [789 triggered pairs](results/intervention_trials.csv) · [Statistics](results/intervention.csv)
 
 ### Visual policy distillation
 
@@ -172,6 +176,8 @@ The released `models/S-R.pt` is HSP. Its historical run ID is `S-R_D1_42_v7`. Ne
 python3 src/verify.py
 python3 src/report.py
 ```
+
+Run `python src/contact_confirmation.py` to verify the contact windows against the recorded hit flags, check free outcomes against the frozen archive and rebuild the supplementary intervals.
 
 The report verifies archived confirmation scores and regenerates the chart. To reproduce the six confirmation intervals with NumPy, run `python src/confirmation.py`. These scripts read saved data without repeating policy inference. The training commands below use the original comparison scenes.
 
