@@ -2,9 +2,9 @@
 
 **先决定接触哪条边，再生成连续动作。** 在 PushT 中，同一个局面可以从不同方向推动 T 块。单状态流式 Transformer（S-R）每步从八条边中采样一个接触意图，再根据该意图生成二维速度，执行一步后读取新观测。
 
-[![同场景三条成功路径，黄线为决策，红线为唯一接触边](docs/demo.gif)](docs/demo.mp4?raw=true)
+[![S-R 自主推块，黄线为决策，红线为唯一接触边](docs/demo.gif)](docs/demo.mp4?raw=true)
 
-[高清 MP4 · 17 秒](docs/demo.mp4?raw=true)　同一起点，三条成功路径。中、右仅在第 14–25 步指定接触边，随后恢复自主控制。
+[S-R 自主控制 · 14 秒 MP4](docs/demo.mp4?raw=true)　开发场景 610057，最终覆盖率 95.8%。
 
 [方法与复现](docs/HANDOFF.md) · [D1 数据集](docs/DATASET.md) · [主模型权重](models/S-R.pt?raw=true) · [三种子结果](results/independent_test.csv) · [逐次评分](results/episodes.csv) · [课程任务书](docs/HPC-Assignment.pdf)
 
