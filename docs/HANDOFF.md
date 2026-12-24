@@ -40,13 +40,13 @@ L_{miss}=-s^2\log\sum_{c=1}^8\pi_c\exp(-e_c/s^2),\quad
 e_c=\tfrac12\|v^*-f_c\|^2,\quad s=1.
 $$
 
-实际代码在对数域用 log-sum-exp，混合的是各模式的指数权重。F-R 则先按概率平均边嵌入，再求一次速度。动作与分类分别按各自有效帧数归一化，分类权重 0.2，另加权重 0.1 的四步自回归损失。数据中的计划边可以先于实际接触，角点与缺标帧不能简单算为误判。
+实际代码在对数域用 log-sum-exp，混合的是各模式的指数权重。动作与分类分别按各自有效帧数归一化，分类权重 0.2，另加权重 0.1 的四步自回归损失。数据中的计划边可以先于实际接触，角点与缺标帧不能简单算为误判。
 
 ## 数据和协议
 
 - D1 由 1,000 条自动专家轨迹和 206 条清洗后的人类轨迹组成，训练 / 验证 / 留出分别为 965 / 120 / 121 条。仿真闭环比较场景独立编号。可查看[专家生成器](../src/expert_v3.py)、[种子](../data/expert_seeds.txt)和[回放核验](../results/expert_replay.csv)。从原始示范到 D1 的完整流程见[数据集生成](DATASET.md)。
 - 每轮 161,232 个有效动作，专家 128,986、人类 32,246。AdamW 学习率 0.0003，EMA 0.999，截断反向传播长度 32。训练 100 轮，每 5 轮保存原始和 EMA 权重。状态每 5 轮、视觉每 20 轮做开发评估。
-- 开发集 100 场景。在距最佳平均最高奖励 0.01 以内的候选中，依次按成功率、奖励、较早轮次选择。架构按三种子开发成功率均值选择。参见[选模记录](../results/selection.csv)。文件名中的 v7 用于区分同名旧权重。
+- 开发集 100 场景。在距最佳平均最高奖励 0.01 以内的候选中，依次按成功率、奖励、较早轮次选择。架构按三种子开发成功率均值选择。各组最终选中的轮次与权重类型见[独立比较表](../results/independent_test.csv)。文件名中的 v7 用于区分同名旧权重。
 - 独立比较场景 710000–710199，每条最多 300 步。最高覆盖率严格超过 0.95 为成功，低于 0.8 为严重失败。最高奖励为最高覆盖率除以 0.95，上限 1。均值按所有采样计算，种子间波动用样本标准差。配对区间以场景为单位重采样 5,000 次。
 - [延迟表](../results/latency.csv)的 control 包括输入处理、模型、采样和动作回传，视觉含渲染。loop 另含物理步进。预热 100 步，实测 1,000 步，单位毫秒，peak_MB 为框架分配峰值。
 
@@ -55,18 +55,37 @@ $$
 从根目录按 [README](../README.md) 安装依赖。训练与完整评估需要 Linux 和 CUDA。用不同 seed 生成各自的 runs 子目录。仅加载来源可信且校验通过的权重。
 
 ```bash
+export CUDA_VISIBLE_DEVICES=0  # 按本机分配的设备调整
 python src/verify.py --smoke
 python src/train.py --model S-R --seed 42
 python src/evaluate.py S-R_D1_42 test
 ```
 
-可替换模型为 B0-R、B-R、F-R、H-R、H-R:NoCE、U-Latent 或 I-R。视觉训练先生成缓存，再用 [PyTorch ResNet-18 权重](https://download.pytorch.org/models/resnet18-f37072fd.pth) 初始化，保存到 `weights/resnet18-f37072fd.pth`。
+状态消融将 S-R 替换为 S-B0、S-B 或 S-Discrete，评估时同步修改目录名。视觉训练先生成缓存，再用 [PyTorch ResNet-18 权重](https://download.pytorch.org/models/resnet18-f37072fd.pth) 初始化，保存到 `weights/resnet18-f37072fd.pth`。
 
 ```bash
 python src/vision_data.py 128 D1
 python src/train.py --model S-R --obs R2 --seed 42
 python src/evaluate.py S-R_D1_42_R2 test
+# 先完成同种子的状态 S-R 训练，生成 runs/S-R_D1_42/best_joint.pt
+python src/train.py --model PolicyKD --obs R2 --seed 42
+python src/evaluate.py PolicyKD_D1_42_R2 test
 ```
+
+### 对照如何实现
+
+- [S-B0 与 S-B](../src/ablation.py)共用直接回归头，分类权重分别为 0 和 0.2。S-R 让动作头读取接触条件，同时处理缺标样本。
+- [S-Discrete](../src/discrete.py)将两个坐标轴的单步位移分别量化为 513 类，范围 ±32 像素，间隔 0.125 像素。接触边仍采样，各轴按最大概率解码，反馈离散化后的动作。分类目标与解码方法也随表示改变。
+- [PolicyKD](../src/distill.py)保留视觉策略损失，额外加入 0.2 倍教师到学生的边分布 KL 和 0.25 倍条件速度均方差。有标签时按真实边对齐，缺标时用教师概率加权。教师冻结，学生的 ResNet-18 至 Layer 3 参与训练，使用固定的批归一化统计。推理无需教师。公开权重只包含状态 S-R。
+- 上述命令每次训练一个种子。将 42 分别改为 43、44，并复用各自训练好的教师。运行目录中的 final 指原有独立比较场景，未使用新的确认集。
+
+### 如何读结果
+
+[配对区间](../results/paired_ci.csv)先平均同一场景内的重复和种子，再按场景重采样。steps_common_success 仅含双方共同成功的匹配轨迹，要求每个种子均有匹配，共 197 个场景。表中比例差乘 100 得到百分点。
+
+[物理干预](../results/intervention.csv)使用种子 42 的状态 S-R，开发集 100 场景、800 个回合中有 789 个触发，按场景等权。按静止物块、直线到边中点及 120 像素预算近似可达性。干预 12 步后释放，32 步内连续 3 步唯一接触指定边算命中。near、alternative 和 far 分别表示最近可达、次近可达和超预算边。
+
+[整链判定](../results/chain.csv)只使用比较集每场景第一个重复。连续至少 3 步唯一接触同一边形成稳定事件。回看事件前连续无接触的至多 8 步，计划边多数须匹配实际边。至少有一个可评事件、所有可评事件通过且任务成功才计入 joint。接触段越多，整链出错机会越多。终止由模拟器判定。干预和整链表提供汇总，逐次评分文件不含逐帧接触信息。
 
 ### 外部对照 SFP2
 

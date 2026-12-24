@@ -195,13 +195,25 @@ if __name__ == "__main__":
     parser.add_argument(
         "--model",
         default="S-R",
-        choices=["S-R", "I-R", "B0-R", "B-R", "F-R", "H-R", "H-R:NoCE", "U-Latent"],
+        choices=["S-R", "S-B0", "S-B", "S-Discrete", "PolicyKD"],
     )
     parser.add_argument("--obs", default="state6", choices=["state6", "R2"])
     parser.add_argument("--dataset", default="D1", choices=["D1"])
     parser.add_argument("--seed", default=42, type=int)
     args = parser.parse_args()
+    if args.model in ("S-B", "S-B0", "S-Discrete") and args.obs != "state6":
+        parser.error("State ablations require state6")
+    if args.model == "PolicyKD" and args.obs != "R2":
+        parser.error("PolicyKD requires --obs R2")
     key = f"{args.model}_{args.dataset}_{args.seed}" + (
         "" if args.obs == "state6" else "_" + args.obs
     )
-    main(key, args.model, args.dataset, args.seed, 100, args.obs, "train")
+    # The adapters install the corresponding loss and model in this process.
+    import train as runner
+    if args.model in ("S-B", "S-B0"):
+        import ablation
+    elif args.model == "S-Discrete":
+        import discrete
+    elif args.model == "PolicyKD":
+        import distill
+    runner.main(key, args.model, args.dataset, args.seed, 100, args.obs, "train")

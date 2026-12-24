@@ -116,7 +116,11 @@ def main(key, task):
     p = Path("runs", key)
     ck = load(p / "best_joint.pt")
     c = ck["config"]
-    m = Policy(c).cuda().eval()
+    if c["name"] == "S-Discrete":
+        from discrete import Discrete
+        m = Discrete(c).cuda().eval()
+    else:
+        m = Policy(c).cuda().eval()
     m.load_state_dict(ck["model"])
     stats = ck["stats"]
     if task == "latency":

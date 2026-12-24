@@ -40,19 +40,24 @@ def verify():
     with open("results/independent_test.csv") as f:
         models = list(csv.DictReader(f))
     check(set(scores), {r["model"] for r in models}, "models")
+    check(len(models), 21, "run count")
     main = []
     for r in models:
         k = r["model"]
-        n = 200 if k.startswith(("B0-R_", "B-R_", "SFP2_")) else 1600
+        n = 200 if k.startswith(("S-B0_", "S-B_", "SFP2_")) else 1600
         check(int(r["N"]), n, k)
         check(
             set(scores[k]),
             {(i, j) for i in range(710000, 710200) for j in range(n // 200)},
             k,
         )
-        for field in ("success", "score", "severe", "max_coverage"):
+        for field in ("success", "score", "severe", "max_coverage", "jerk"):
             v = statistics.mean(float(x[field]) for x in scores[k].values())
             check(abs(v - float(r[field])) < 1e-9, True, (k, field))
+        near = sum(float(x["max_coverage"]) > .90 for x in scores[k].values())
+        check(near / n, float(r["gt90"]), k)
+        check(sum(int(x["success"]) for x in scores[k].values()) / near,
+              float(r["finish_given90"]), k)
         if k.startswith("S-R_") and not k.endswith("_R2"):
             main.append(float(r["success"]))
     check(len(main), 3, "training seeds")
