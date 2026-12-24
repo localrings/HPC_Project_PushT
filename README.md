@@ -204,7 +204,3 @@ Evaluation writes `test.csv` and first-draw trajectories in `final_rows.npz` ins
 | [results/](results/) | Episode scores, [contact records](results/contact_events.csv), interventions and [latency](results/latency.csv) |
 | [docs/](docs/) | [Implementation notes](docs/HANDOFF.md), [dataset guide](docs/DATASET.md), [demos](docs/demo/) and [assignment](docs/HPC-Assignment.pdf) |
 | [AI usage](ai_usage.md) | Research assistance and verification scope |
-
-## Limitations
-
-All results are from simulated PushT. The visual student still trails the state policy. The discrete comparison changes quantization, loss and decoding together. HSP differs from Continuous + Edge Supervision in both conditioning and missing-label handling. The comparison scenes have already informed analysis and are separate from any new frozen confirmation set. Latency is hardware-specific, measured at batch size one in separate exclusive sessions. The repository includes the state checkpoint and training code for the other policies.
