@@ -2,6 +2,8 @@
 
 [返回项目](../README.md) · [数据](../data/D1.json) · [训练](../src/train.py) · [推理](../src/roll.py)
 
+公开名称与训练参数见 [README 对照表](../README.md#reproduction)。命令、文件名和历史记录沿用原始编号。
+
 ## 一步如何生成
 
 State6 观测由推杆位置、物块位置、物块角度的余弦与正弦组成。每个控制步，四层、四头、宽度 256 的 Transformer 读取当前观测、上一动作及单个递推状态。首步用推杆位置作为积分起点。接触头给出八条边的分类分布，速度头读取更新后的状态、动作起点与采样的边嵌入。以下公式在标准化动作坐标下省略了最后的解标准化和边界裁剪。
@@ -12,7 +14,7 @@ c_t\sim\pi_\theta(\cdot\mid h_t),\quad
 a_t=a_{t-1}+f_\theta(h_t,a_{t-1},c_t)/16.
 $$
 
-固定上下文和边后，速度是确定的。不同轨迹可以来自离散采样。这里用物理动作序列的差分监督速度，1/16 为模型积分系数，模拟器控制频率为 10 Hz。S-R 没有从噪声到数据的完整 Flow Matching 采样过程。每步只执行一个动作，下一状态由模拟器返回。
+固定上下文和边后，速度是确定的。不同轨迹可以来自离散采样。这里用物理动作序列的差分监督速度，1/16 为模型积分系数，模拟器控制频率为 10 Hz。HSP 没有从噪声到数据的完整 Flow Matching 采样过程。每步只执行一个动作，下一状态由模拟器返回。
 
 ## 为什么接触模式可能有用
 
@@ -67,27 +69,29 @@ python src/evaluate.py S-R_D1_42 test
 python src/vision_data.py 128 D1
 python src/train.py --model S-R --obs R2 --seed 42
 python src/evaluate.py S-R_D1_42_R2 test
-# 先完成同种子的状态 S-R 训练，生成 runs/S-R_D1_42/best_joint.pt
+# 先完成同种子的状态 HSP 训练，生成 runs/S-R_D1_42/best_joint.pt
 python src/train.py --model PolicyKD --obs R2 --seed 42
 python src/evaluate.py PolicyKD_D1_42_R2 test
 ```
 
 ### 对照如何实现
 
-- [S-B0 与 S-B](../src/ablation.py)共用直接回归头，分类权重分别为 0 和 0.2。S-R 让动作头读取接触条件，同时处理缺标样本。
-- [S-Discrete](../src/discrete.py)将两个坐标轴的单步位移分别量化为 513 类，范围 ±32 像素，间隔 0.125 像素。接触边仍采样，各轴按最大概率解码，反馈离散化后的动作。分类目标与解码方法也随表示改变。
-- [PolicyKD](../src/distill.py)保留视觉策略损失，额外加入 0.2 倍教师到学生的边分布 KL 和 0.25 倍条件速度均方差。有标签时按真实边对齐，缺标时用教师概率加权。教师冻结，学生的 ResNet-18 至 Layer 3 参与训练，使用固定的批归一化统计。推理无需教师。公开权重只包含状态 S-R。
+- [Continuous 与 Continuous + Edge Supervision](../src/ablation.py)共用直接回归头，分类权重分别为 0 和 0.2。HSP 让动作头读取接触条件，同时处理缺标样本。
+- [Fully Discrete](../src/discrete.py)将两个坐标轴的单步位移分别量化为 513 类，范围 ±32 像素，间隔 0.125 像素。接触边仍采样，各轴按最大概率解码，反馈离散化后的动作。分类目标与解码方法也随表示改变。
+- [Visual HSP + Distillation](../src/distill.py)保留视觉策略损失，额外加入 0.2 倍教师到学生的边分布 KL 和 0.25 倍条件速度均方差。有标签时按真实边对齐，缺标时用教师概率加权。教师冻结，学生的 ResNet-18 至 Layer 3 参与训练，使用固定的批归一化统计。推理无需教师。公开权重只包含状态 HSP。
 - 上述命令每次训练一个种子。将 42 分别改为 43、44，并复用各自训练好的教师。运行目录中的 final 指原有独立比较场景，未使用新的确认集。
 
 ### 如何读结果
 
 [配对区间](../results/paired_ci.csv)先平均同一场景内的重复和种子，再按场景重采样。steps_common_success 仅含双方共同成功的匹配轨迹，要求每个种子均有匹配，共 197 个场景。表中比例差乘 100 得到百分点。
 
-[物理干预](../results/intervention.csv)使用种子 42 的状态 S-R，开发集 100 场景、800 个回合中有 789 个触发，按场景等权。按静止物块、直线到边中点及 120 像素预算近似可达性。干预 12 步后释放，32 步内连续 3 步唯一接触指定边算命中。near、alternative 和 far 分别表示最近可达、次近可达和超预算边。
+[物理干预](../results/intervention.csv)使用种子 42 的状态 HSP，开发集 100 场景、800 个回合中有 789 个触发，按场景等权。按静止物块、直线到边中点及 120 像素预算近似可达性。干预 12 步后释放，32 步内连续 3 步唯一接触指定边算命中。near、alternative 和 far 分别表示最近可达、次近可达和超预算边。
 
 [整链判定](../results/chain.csv)只使用比较集每场景第一个重复。连续至少 3 步唯一接触同一边形成稳定事件。回看事件前连续无接触的至多 8 步，计划边多数须匹配实际边。至少有一个可评事件、所有可评事件通过且任务成功才计入 joint。接触段越多，整链出错机会越多。终止由模拟器判定。干预和整链表提供汇总，逐次评分文件不含逐帧接触信息。
 
 ### 外部对照 SFP2
+
+公开名称为 Streaming Flow Policy (adapted)。
 
 参考 [Streaming Flow Policy](https://arxiv.org/abs/2505.21851)。使用[固定版本网络](https://github.com/siddancha/streaming-flow-policy/blob/ea08aa9bf24fe9960abc85d5ed69023ce7a91cc8/streaming_flow_policy/pusht/dp_state_notebook/network.py)和[本项目适配器](../src/sfp2.py)。时间编码放大 100 倍，初始噪声 0.4，稳定化增益 10，训练集 Min-Max 归一化，14 个积分区间，两帧观测固定 8 步。保留 D1、State6、统一优化预算和先积分再执行约定。此结果仅代表本项目的动作模仿适配。
 
@@ -97,7 +101,7 @@ python src/sfp2.py train --seed 42
 python src/sfp2.py test --seed 42
 ```
 
-环境代码见[上游许可](../src/LICENSE-PushT)，原有[项目许可](../LICENSE)的四份权重指历史提交中的文件。新发布的 S-R 权重未另行指定许可，数据与任务书不在 MIT 授权范围内。
+环境代码见[上游许可](../src/LICENSE-PushT)，原有[项目许可](../LICENSE)的四份权重指历史提交中的文件。新发布的 HSP 权重未另行指定许可，数据与任务书不在 MIT 授权范围内。
 
 ## Demo guide
 

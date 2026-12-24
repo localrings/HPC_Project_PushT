@@ -6,7 +6,7 @@
 
 ## Overview
 
-A robot can push the same object from several sides. Averaging those motions can send it between useful contact points. We study a policy that picks an edge of the T-block, then generates a continuous movement conditioned on that choice. It observes the physical result before choosing again.
+A robot can push the same object from several sides. Averaging those motions can send it between useful contact points. Our **Hybrid Streaming Policy (HSP)** picks an edge of the T-block, then generates a continuous movement conditioned on that choice. It observes the physical result before choosing again.
 
 | State success | RGB + proprioception success | State policy size |
 |:---:|:---:|:---:|
@@ -51,7 +51,7 @@ $$
 p_\theta(c_t,a_t\mid h_t)=p_\theta(c_t\mid h_t)\,p_\theta(a_t\mid h_t,c_t).
 $$
 
-**S-R** maintains one recurrent state. Given the updated context, previous target and sampled edge, the velocity head is deterministic. It advances the normalized target by $v_t/16$ and clips the resulting pixel coordinates to the workspace. The environment executes one action at 10 Hz. Randomness enters through edge sampling.
+**HSP** maintains one recurrent state. Given the updated context, previous target and sampled edge, the velocity head is deterministic. It advances the normalized target by $v_t/16$ and clips the resulting pixel coordinates to the workspace. The environment executes one action at 10 Hz. Randomness enters through edge sampling.
 
 For labeled steps, training combines edge cross-entropy with conditional velocity regression. For missing labels, the [objective](src/loss.py) marginalizes over eight edge-conditioned likelihoods using log-sum-exp. A four-step autoregressive loss trains short continuations. [Derivation and implementation](docs/HANDOFF.md)
 
@@ -88,11 +88,11 @@ D1, State6, 100 epochs, seeds 42–44. Select raw or EMA weights on 100 developm
 
 | Policy | Generation | Success |
 |---|---|---:|
-| S-B0 | Continuous regression | 45.17 ± 1.26% |
-| S-B | Regression with auxiliary edge supervision | 57.83 ± 13.36% |
-| SFP2 | Our action-imitation adaptation of [Streaming Flow Policy](https://github.com/siddancha/streaming-flow-policy) | 61.00 ± 2.78% |
-| S-Discrete | Sample an edge, classify each displacement axis into 513 bins | 83.65 ± 2.12% |
-| **S-R** | **Sample an edge, generate continuous velocity** | **89.04 ± 0.56%** |
+| Continuous | Regress motion directly | 45.17 ± 1.26% |
+| Continuous + Edge Supervision | Predict an edge as an auxiliary task while regressing motion independently | 57.83 ± 13.36% |
+| [Streaming Flow Policy](https://github.com/siddancha/streaming-flow-policy) (adapted) | Adapt the streaming velocity model to the same action-imitation task | 61.00 ± 2.78% |
+| Fully Discrete | Sample an edge, classify each displacement axis into 513 bins | 83.65 ± 2.12% |
+| **HSP (ours)** | **Sample an edge, generate continuous velocity** | **89.04 ± 0.56%** |
 
 [Selected checkpoints and metrics](results/independent_test.csv) · [21,000 episode scores](results/episodes.csv) · [Paired intervals](results/paired_ci.csv)
 
@@ -100,7 +100,7 @@ D1, State6, 100 epochs, seeds 42–44. Select raw or EMA weights on 100 developm
 
 ![Success, conditional completion and contact-chain comparison](docs/comparison.svg)
 
-Both reach over 90% coverage about 96% of the time. S-R finishes more often from there and reduces mean action third differences by **50.8%**. Its success advantage is **5.40 percentage points** (paired scene bootstrap 95% interval +3.71 to +7.04). S-Discrete has slightly higher mean maximum reward, 0.9840 vs. 0.9819.
+Both reach over 90% coverage about 96% of the time. HSP finishes more often from there and reduces mean action third differences by **50.8%**. Its success advantage is **5.40 percentage points** (paired scene bootstrap 95% interval +3.71 to +7.04). The fully discrete policy has slightly higher mean maximum reward, 0.9840 vs. 0.9819.
 
 [Joint chain success](results/chain.csv) uses **only the first draw** in each scene. A stable event requires at least three successive steps on one unambiguous edge. A majority of predictions in the preceding contact-free window of up to eight steps must match. A rollout needs at least one scorable event, all scorable events correct, valid termination and task success.
 
@@ -112,14 +112,14 @@ On matched prefixes, overriding the decision for 12 steps increased hits on the 
 
 | RGB policy | Deployed parameters | Success | Severe failure |
 |---|---:|---:|---:|
-| S-R + R2 | 6.21M | 58.17 ± 1.76% | 24.42% |
-| **S-R + R2 + PolicyKD** | **6.21M** | **73.38 ± 4.03%** | **14.94%** |
+| Visual HSP | 6.21M | 58.17 ± 1.76% | 24.42% |
+| **Visual HSP + Distillation** | **6.21M** | **73.38 ± 4.03%** | **14.94%** |
 
 Distillation improved all three seeds, averaging **+15.21 points** (95% interval +12.60 to +17.88). Mean action third differences rose from 1.60 to 1.77. Both bootstrap intervals use 5,000 scene resamples conditional on the three training seeds.
 
 ## Getting started
 
-Use a Linux shell and Python 3.11. The repository includes D1 and the [S-R checkpoint](models/S-R.pt?raw=true) for seed 42, EMA epoch 85. No training is needed for the CPU demo.
+Use a Linux shell and Python 3.11. The repository includes D1 and the [HSP checkpoint](models/S-R.pt?raw=true) for seed 42, EMA epoch 85. No training is needed for the CPU demo.
 
 ```bash
 git clone https://github.com/localrings/HPC_Project_PushT.git
@@ -134,6 +134,25 @@ python src/demo.py --scene 710000 --rep 0 > rollout.csv
 Each row gives the predicted zero-based edge, action target, post-step coverage and termination flag. Change `--rep` to resample. The [offline player](docs/demo/lab.html?raw=true) needs no Python installation.
 
 ## Reproduction
+
+<details>
+<summary>Policy names and run IDs</summary>
+
+The commands, checkpoint paths and CSVs use the original run IDs. HSP uses State6 by default. Both visual variants share the same RGB encoder.
+
+| Policy | Training argument or script | Observation |
+|---|---|---|
+| Continuous | `--model S-B0` | State6 |
+| Continuous + Edge Supervision | `--model S-B` | State6 |
+| Streaming Flow Policy (adapted) | `src/sfp2.py` (run prefix `SFP2`) | State6 |
+| Fully Discrete | `--model S-Discrete` | State6 |
+| HSP | `--model S-R` | State6 |
+| Visual HSP | `--model S-R --obs R2` | RGB + proprioception |
+| Visual HSP + Distillation | `--model PolicyKD --obs R2` | RGB + proprioception |
+
+The released `models/S-R.pt` is HSP. Its historical run ID is `S-R_D1_42_v7`. New runs use `S-R_D1_42`.
+
+</details>
 
 **Rebuild the tables and comparison figure.** From the repository root, these checks use only the standard library. They verify file hashes and recompute results from saved episode scores, contact records and paired trials.
 
@@ -173,7 +192,7 @@ for model in S-R PolicyKD; do
 done
 ```
 
-Evaluation writes `test.csv` and first-draw trajectories in `final_rows.npz` inside each run directory. The checker replays those targets in physics and writes `chain.csv`. [SFP2 setup and commands](docs/HANDOFF.md#外部对照-sfp2) use a pinned upstream network. Full training requires CUDA.
+Evaluation writes `test.csv` and first-draw trajectories in `final_rows.npz` inside each run directory. The checker replays those targets in physics and writes `chain.csv`. [Adapted Streaming Flow Policy setup](docs/HANDOFF.md#外部对照-sfp2) use a pinned upstream network. Full training requires CUDA.
 
 ## Repository structure
 
@@ -187,4 +206,4 @@ Evaluation writes `test.csv` and first-draw trajectories in `final_rows.npz` ins
 
 ## Limitations
 
-All results are from simulated PushT. The visual student still trails the state policy. The discrete comparison changes quantization, loss and decoding together. S-B to S-R also changes missing-label handling. The comparison scenes have already informed analysis and are separate from any new frozen confirmation set. Latency is hardware-specific, measured at batch size one in separate exclusive sessions. The repository includes the state checkpoint and training code for the other policies.
+All results are from simulated PushT. The visual student still trails the state policy. The discrete comparison changes quantization, loss and decoding together. HSP differs from Continuous + Edge Supervision in both conditioning and missing-label handling. The comparison scenes have already informed analysis and are separate from any new frozen confirmation set. Latency is hardware-specific, measured at batch size one in separate exclusive sessions. The repository includes the state checkpoint and training code for the other policies.

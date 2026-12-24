@@ -62,7 +62,7 @@ def verify():
             main.append(float(r["success"]))
     check(len(main), 3, "training seeds")
     print(
-        f"{len(models)} runs, {sum(map(len,scores.values()))} episodes. S-R {statistics.mean(main):.2%} ± {statistics.stdev(main):.2%}"
+        f"{len(models)} runs, {sum(map(len,scores.values()))} episodes. HSP {statistics.mean(main):.2%} ± {statistics.stdev(main):.2%}"
     )
 
 

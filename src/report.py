@@ -5,6 +5,16 @@ from statistics import mean, stdev
 import csv
 from verify import verify
 
+DISPLAY = {
+    "S-B0": "Continuous",
+    "S-B": "Continuous + Edge Supervision",
+    "SFP2": "Streaming Flow Policy (adapted)",
+    "S-Discrete": "Fully Discrete",
+    "S-R": "HSP",
+    "RGB": "Visual HSP",
+    "PolicyKD": "Visual HSP + Distillation",
+}
+
 
 def rows(name):
     with open(f"results/{name}.csv") as f:
@@ -29,7 +39,7 @@ def main():
     for key, data in stats.items():
         assert len(data) == 3
         s, _, jerk = zip(*data)
-        print(f"{key:12} success {mean(s):.2%} ± {stdev(s):.2%}   jerk {mean(jerk):.3f}")
+        print(f"{DISPLAY[key]:32} success {mean(s):.2%} ± {stdev(s):.2%}   jerk {mean(jerk):.3f}")
 
     joint = defaultdict(list)
     for r in rows("contact_events"):
@@ -62,7 +72,7 @@ def main():
             else:
                 value = mean(r[i] for r in stats[m])
             if not i:
-                svg.append(f'<text x="{265+j*210}" y="40" fill="{color}" font-weight="bold">{m}</text>')
+                svg.append(f'<text x="{265+j*210}" y="40" fill="{color}" font-weight="bold">{DISPLAY[m]}</text>')
             yy = y + 29*j
             svg.append(f'<rect x="265" y="{yy-14}" rx="5" width="{value*570:.3f}" height="17" fill="{color}"/>')
             svg.append(f'<text x="945" y="{yy+1}" text-anchor="end" fill="{color}">{value:.2%}</text>')
