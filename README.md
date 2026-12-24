@@ -1,70 +1,190 @@
-# Hybrid Streaming Policy · PushT
+# Streaming Heterogeneous Generation
 
-**先决定接触哪条边，再生成连续动作。** 在 PushT 中，同一个局面可以从不同方向推动 T 块。单状态流式 Transformer（S-R）每步从八条边中采样一个接触意图，再根据该意图生成二维速度，执行一步后读取新观测。
+**Joint discrete decisions and continuous motion for robotic manipulation**
 
-[![S-R 自主推块，黄线为决策，红线为唯一接触边](docs/demo.gif)](docs/demo.mp4?raw=true)
+[Demo](#demo) · [Method](#method) · [Dataset](#dataset) · [Results](#experimental-results) · [Checkpoint](models/S-R.pt?raw=true) · [Reproduction](#reproduction)
 
-[S-R 自主控制 · 14 秒 MP4](docs/demo.mp4?raw=true)　开发场景 610057，最终覆盖率 95.8%。
+## Overview
 
-[方法与复现](docs/HANDOFF.md) · [D1 数据集](docs/DATASET.md) · [主模型权重](models/S-R.pt?raw=true) · [三种子结果](results/independent_test.csv) · [逐次评分](results/episodes.csv) · [课程任务书](docs/HPC-Assignment.pdf)
+A robot can push the same object from several sides. Averaging those motions can send it between useful contact points. We study a policy that picks an edge of the T-block, then generates a continuous movement conditioned on that choice. It observes the physical result before choosing again.
 
-## 1 · 接触决策能否改善控制？
+| State success | RGB + proprioception success | State policy size |
+|:---:|:---:|:---:|
+| **89.04%** | **73.38%** | **3.31M parameters** |
 
-| State6 策略 | 动作生成方式 | Seed 42 | 43 | 44 | 平均成功率 |
-|---|---|---:|---:|---:|---:|
-| S-B0 | 直接回归连续动作 | 46.50% | 45.00% | 44.00% | 45.17% |
-| S-B | 增加接触分类监督，动作头不读类别 | 64.00% | 67.00% | 42.50% | 57.83% |
-| SFP2 | Streaming Flow Policy 的统一动作模仿适配 | 61.50% | 63.50% | 58.00% | 61.00% |
-| S-Discrete | 采样接触边，两个动作轴分别分类 | 86.00% | 81.88% | 83.06% | 83.65% |
-| **S-R** | **采样接触边，按边生成连续速度** | **88.50%** | **89.63%** | **89.00%** | **89.04%** |
+- **Joint generation.** A single recurrent Transformer predicts a contact distribution and an edge-conditioned velocity at every step.
+- **Physical control.** Forcing another reachable edge changes which edge the pusher actually touches. Continuous motion also improves completion near the goal compared with discretizing both action axes.
+- **Visual transfer.** A state teacher supervises both outputs of an RGB student. The student runs alone at inference.
 
-S-B 的辅助监督收益随种子波动，种子 44 低于纯回归。S-R 同时改变了动作条件和缺标训练方式，两者的贡献尚未单独分离。SFP2 只反映本项目的适配结果。
+## Demo
 
-**改变决策，推杆会改变接触边吗？** 固定同一段历史，强制 S-R 选择次近可达边 12 步。在 32 步观察窗内，指定边稳定接触率从 **22.19% 升到 55.69%**，但任务成功率从 91.26% 降至 87.30%。指定边可以影响运动，也可能干扰原有策略。[配对干预](results/intervention.csv)
+[Watch all four · 90 s](docs/demo/PushT.mp4?raw=true) · [Download the offline rollout player](docs/demo/lab.html?raw=true)
 
-## 2 · 为什么保留连续动作？
+| [Joint generation · 15 s](docs/demo/stream.mp4?raw=true) | [Contact intervention · 25 s](docs/demo/control.mp4?raw=true) |
+|:---:|:---:|
+| [![Contact decision and action](docs/demo/stream.jpg)](docs/demo/stream.mp4?raw=true) | [![Free and forced edge](docs/demo/control.jpg)](docs/demo/control.mp4?raw=true) |
+| [Fine control · 30 s](docs/demo/precision.mp4?raw=true) | [Vision · 20 s](docs/demo/vision.mp4?raw=true) |
+| [![Fully discrete and hybrid](docs/demo/precision.jpg)](docs/demo/precision.mp4?raw=true) | [![RGB input and annotated rollout](docs/demo/vision.jpg)](docs/demo/vision.mp4?raw=true) |
 
-| 三种子均值 | S-Discrete | S-R |
-|---|---:|---:|
-| 最高覆盖率超过 90% | 95.83% | 95.81% |
-| 超过 90% 后最终成功 | 87.28% | **92.93%** |
-| 平均最高奖励 | **0.9840** | 0.9819 |
-| 动作三阶差分 ↓ | 3.95 | **1.94** |
-| 接触链合法且成功（首个重复） | 58.00% | **76.00%** |
+**Blue** marks the selected edge, **green** the action increment (arrow scaled ×3), and **orange** the forced edge. The intervention pairs free control on the left with a 12-step override on the right. Fine control pairs fully discrete on the left with hybrid on the right. Vision pairs the reconstructed RGB input with the annotated outcome.
 
-两者同样经常把物块推到目标附近。S-R 的优势集中在最后调整，成功率高 **5.40 个百分点**（场景配对 95% 区间 +3.71 至 +7.04），动作也更平滑。全离散模型的平均最高奖励略高，现有证据无法将成功率差距全部归因于量化。[配对统计](results/paired_ci.csv) · [接触链判定](results/chain.csv)
+These are selected real rollouts. Closing metrics aggregate the experiments below. Open the downloaded HTML locally to pause, step, change speed or switch scenes. All data are embedded. [Scene IDs, alignment and controls](docs/HANDOFF.md#demo-guide)
 
-## 3 · 把状态策略教给视觉策略
+## Method
 
-学生用可微调的 ResNet-18 提取 64 个空间特征，同时读取推杆位置。训练时，冻结的同种子 S-R 教师提供接触边分布和各边对应的速度。部署时只运行学生，无需物块真值位姿。
+```mermaid
+flowchart LR
+  O["Observation + previous action"] --> T["Streaming Transformer"]
+  H["Recurrent state"] --> T
+  T --> H
+  T --> C["Sample one of 8 edges"]
+  T --> V["Conditional velocity"]
+  C --> V
+  V --> A["Update 2D target"]
+  A --> E["Physics"]
+  E --> O
+  style C fill:#ddebff,stroke:#2671dc,color:#112238
+  style V fill:#caf3e1,stroke:#148963,color:#112238
+```
 
-| RGB + 推杆位置 | Seed 42 | 43 | 44 | 平均成功率 | 严重失败率 |
-|---|---:|---:|---:|---:|---:|
-| S-R + R2 | 56.50% | 60.00% | 58.00% | 58.17% | 24.42% |
-| **S-R + R2 + PolicyKD** | **69.00%** | **74.19%** | **76.94%** | **73.38%** | **14.94%** |
+$$
+p_\theta(c_t,a_t\mid h_t)=p_\theta(c_t\mid h_t)\,p_\theta(a_t\mid h_t,c_t).
+$$
 
-三个种子均提升，平均增益 **15.21 个百分点**（95% 区间 +12.60 至 +17.88）。动作三阶差分从 1.60 升到 1.77。蒸馏后的整链联合成功率为 40.00%，仍低于状态策略。
+**S-R** maintains one recurrent state. Given the updated context, previous target and sampled edge, the velocity head is deterministic. It advances the normalized target by $v_t/16$ and clips the resulting pixel coordinates to the workspace. The environment executes one action at 10 Hz. Randomness enters through edge sampling.
 
-## 评测与复现
+For labeled steps, training combines edge cross-entropy with conditional velocity regression. For missing labels, the [objective](src/loss.py) marginalizes over eight edge-conditioned likelihoods using log-sum-exp. A four-step autoregressive loss trains short continuations. [Derivation and implementation](docs/HANDOFF.md)
 
-D1 训练 100 轮，按开发集选择权重。已有独立比较集共 200 个场景，随机策略每场景 8 次全部计分，确定性策略一次。成功要求最高覆盖率严格超过 95%。区间固定三个训练种子，按场景重采样。这里未使用新的冻结确认集。
+**Vision.** An ImageNet-initialized ResNet-18 through layer 3 supplies 64 spatial tokens. We fine-tune the backbone with frozen batch normalization statistics. During [distillation](src/distill.py), a frozen state teacher supplies the edge distribution and conditional velocities. The student retains the demonstration objective and adds KL and velocity losses with weights 0.2 and 0.25. Only RGB and pusher proprioception are required at inference.
 
-| 单步控制 · Batch 1 | 参数量 | P50 | P95 | P99 |
-|---|---:|---:|---:|---:|
-| S-R | 3.31M | 1.51 ms | 1.60 ms | 2.05 ms |
-| S-Discrete | 3.57M | 2.09 ms | 3.94 ms | 4.48 ms |
-| PolicyKD | 6.21M | 4.00 ms | 4.12 ms | 4.44 ms |
+## Dataset
 
-[独占 GPU 测速](results/latency.csv)使用种子 42，在不同时间段采集。视觉含渲染，均不含物理步进。
+[D1](data/D1.npz) contains 1,000 generated expert trajectories and 206 cleaned human demonstrations. The offline split is 965 train / 120 validation / 121 held out. Closed-loop evaluation uses separate simulation scenes.
 
-在仓库根目录运行第一条命令，仅需 Python 标准库即可校验 21 组、21,000 条评分。后续命令演示种子 42 的 S-R（EMA 第 85 轮）。改变 `--rep` 可在同一场景重采样。
+| Field | Definition |
+|---|---|
+| State6 | Pusher $x,y$, block $x,y$, cosine and sine of block angle |
+| Visual observation | 128 × 128 RGB, pusher position, velocity and history-valid flag |
+| Action | Next 2D pusher target in pixels, normalized with training statistics |
+| Edge | Planned contact, classes 0–7 displayed as E1–E8. Expert plans and offline human labels use separate masks. Missing labels use −100. |
+| Success | Maximum target coverage strictly above 95% within 300 steps. Severe failure is below 80%. |
+
+Example from D1, episode 0, timestep 1, rounded for display:
+
+```text
+observation      [191.363, 102.660, 395.856, 101.933, 0.5493, -0.8356]
+previous target  [194.610, 101.849]
+edge class       0  (E1)
+next target      [203.773,  99.560]
+```
+
+[Generation and filtering](docs/DATASET.md) · [Contact labeling](src/contact_labeling.py) · [Physical checker](src/check_chain.py)
+
+## Experimental results
+
+### Main comparison
+
+D1, State6, 100 epochs, seeds 42–44. Select raw or EMA weights on 100 development scenes by highest success within 0.01 of the best mean maximum reward. Break ties by reward, then earlier epoch. Evaluate on the same 200 independent comparison scenes, counting all eight draws for stochastic policies and one rollout for deterministic policies. Values are means ± sample standard deviations across training seeds.
+
+| Policy | Generation | Success |
+|---|---|---:|
+| S-B0 | Continuous regression | 45.17 ± 1.26% |
+| S-B | Regression with auxiliary edge supervision | 57.83 ± 13.36% |
+| SFP2 | Our action-imitation adaptation of [Streaming Flow Policy](https://github.com/siddancha/streaming-flow-policy) | 61.00 ± 2.78% |
+| S-Discrete | Sample an edge, classify each displacement axis into 513 bins | 83.65 ± 2.12% |
+| **S-R** | **Sample an edge, generate continuous velocity** | **89.04 ± 0.56%** |
+
+[Selected checkpoints and metrics](results/independent_test.csv) · [21,000 episode scores](results/episodes.csv) · [Paired intervals](results/paired_ci.csv)
+
+### Hybrid vs. fully discrete
+
+![Success, conditional completion and contact-chain comparison](docs/comparison.svg)
+
+Both reach over 90% coverage about 96% of the time. S-R finishes more often from there and reduces mean action third differences by **50.8%**. Its success advantage is **5.40 percentage points** (paired scene bootstrap 95% interval +3.71 to +7.04). S-Discrete has slightly higher mean maximum reward, 0.9840 vs. 0.9819.
+
+[Joint chain success](results/chain.csv) uses **only the first draw** in each scene. A stable event requires at least three successive steps on one unambiguous edge. A majority of predictions in the preceding contact-free window of up to eight steps must match. A rollout needs at least one scorable event, all scorable events correct, valid termination and task success.
+
+### Physical intervention
+
+On matched prefixes, overriding the decision for 12 steps increased hits on the second-nearest reachable edge from **22.19% to 55.69%**. A hit requires three consecutive unique contacts within 32 steps. Task success fell from 91.26% to 87.30%. Steering contact can disrupt the original plan. [789 triggered pairs](results/intervention_trials.csv) · [Scene-weighted statistics](results/intervention.csv)
+
+### Visual policy distillation
+
+| RGB policy | Deployed parameters | Success | Severe failure |
+|---|---:|---:|---:|
+| S-R + R2 | 6.21M | 58.17 ± 1.76% | 24.42% |
+| **S-R + R2 + PolicyKD** | **6.21M** | **73.38 ± 4.03%** | **14.94%** |
+
+Distillation improved all three seeds, averaging **+15.21 points** (95% interval +12.60 to +17.88). Mean action third differences rose from 1.60 to 1.77. Both bootstrap intervals use 5,000 scene resamples conditional on the three training seeds.
+
+## Getting started
+
+Use a Linux shell and Python 3.11. The repository includes D1 and the [S-R checkpoint](models/S-R.pt?raw=true) for seed 42, EMA epoch 85. No training is needed for the CPU demo.
 
 ```bash
-python3 src/verify.py
-python3 -m venv .venv
+git clone https://github.com/localrings/HPC_Project_PushT.git
+cd HPC_Project_PushT
+python3.11 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
+python src/verify.py --smoke
 python src/demo.py --scene 710000 --rep 0 > rollout.csv
 ```
 
-[AI 辅助研究记录](ai_usage.md)
+Each row gives the predicted zero-based edge, action target, post-step coverage and termination flag. Change `--rep` to resample. The [offline player](docs/demo/lab.html?raw=true) needs no Python installation.
+
+## Reproduction
+
+**Rebuild the tables and comparison figure.** From the repository root, these checks use only the standard library. They verify file hashes and recompute results from saved episode scores, contact records and paired trials.
+
+```bash
+python3 src/verify.py
+python3 src/report.py
+```
+
+**Rebuild D1 (optional).** Follow [the pinned data environment and commands](docs/DATASET.md) to obtain the human archive, then run these in that environment with fresh output directories. Training uses the bundled, hash-checked D1 by default.
+
+```bash
+python src/expert_v3.py --seeds data/expert_seeds.txt --workers 6 --out runs/expert
+python src/build_d1.py --expert runs/expert --human runs/pusht.zip --out runs/rebuilt
+```
+
+**Train and evaluate.** Return to the training environment. Set `CUDA_VISIBLE_DEVICES` to an allocated GPU. The following example uses seed 42. Repeat with 43 and 44 for the tables. The state teacher must finish before its visual student.
+
+```bash
+source .venv/bin/activate
+: "${CUDA_VISIBLE_DEVICES:?Set CUDA_VISIBLE_DEVICES to your allocated GPU}"
+export CUDA_VISIBLE_DEVICES
+seed=42
+for model in S-R S-Discrete S-B0 S-B; do
+  python src/train.py --model "$model" --seed "$seed"
+  python src/evaluate.py "${model}_D1_${seed}" test
+done
+python src/check_chain.py "runs/S-R_D1_${seed}"
+python src/check_chain.py "runs/S-Discrete_D1_${seed}"
+
+mkdir -p weights
+curl -fL https://download.pytorch.org/models/resnet18-f37072fd.pth -o weights/resnet18-f37072fd.pth
+python src/vision_data.py 128 D1
+for model in S-R PolicyKD; do
+  python src/train.py --model "$model" --obs R2 --seed "$seed"
+  python src/evaluate.py "${model}_D1_${seed}_R2" test
+  python src/check_chain.py "runs/${model}_D1_${seed}_R2"
+done
+```
+
+Evaluation writes `test.csv` and first-draw trajectories in `final_rows.npz` inside each run directory. The checker replays those targets in physics and writes `chain.csv`. [SFP2 setup and commands](docs/HANDOFF.md#外部对照-sfp2) use a pinned upstream network. Full training requires CUDA.
+
+## Repository structure
+
+| Path | Contents |
+|---|---|
+| [src/](src/) · [config](src/config/) | Training, inference, evaluation, physical replay and frozen scene pools |
+| [data/](data/) · [models/](models/) | D1, split metadata and the released state checkpoint |
+| [results/](results/) | Episode scores, [contact records](results/contact_events.csv), interventions and [latency](results/latency.csv) |
+| [docs/](docs/) | [Implementation notes](docs/HANDOFF.md), [dataset guide](docs/DATASET.md), [demos](docs/demo/) and [assignment](docs/HPC-Assignment.pdf) |
+| [AI usage](ai_usage.md) | Research assistance and verification scope |
+
+## Limitations
+
+All results are from simulated PushT. The visual student still trails the state policy. The discrete comparison changes quantization, loss and decoding together. S-B to S-R also changes missing-label handling. The comparison scenes have already informed analysis and are separate from any new frozen confirmation set. Latency is hardware-specific, measured at batch size one in separate exclusive sessions. The repository includes the state checkpoint and training code for the other policies.

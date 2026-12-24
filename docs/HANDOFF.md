@@ -98,3 +98,16 @@ python src/sfp2.py test --seed 42
 ```
 
 环境代码见[上游许可](../src/LICENSE-PushT)，原有[项目许可](../LICENSE)的四份权重指历史提交中的文件。新发布的 S-R 权重未另行指定许可，数据与任务书不在 MIT 授权范围内。
+
+## Demo guide
+
+All four videos replay seed 42, draw 0. They show selected cases. The closing statistics use the broader evaluation sets described in the README. Blue edges are executed decisions, orange edges are overrides, and green arrows show three times the change in commanded target. The initial target is the initial pusher position. Coverage and block geometry are shown after execution. A completed side holds its last frame.
+
+| Clip | Scene | What to look for |
+|---|---:|---|
+| Joint generation | 710029 | The edge and the two commanded increments update at every step. |
+| Contact intervention | 610057 | Same development prefix and weights. The right side forces E4 on steps 14–25. Playback slows to 0.25× around the intervention. |
+| Fine control | 710051 | The fully discrete and hybrid policies first exceed 90% on steps 116 and 118, then finish on steps 169 and 122. Playback zooms and slows to 0.5×. |
+| Vision | 710098 | The pre-action 128 × 128 image on the left was reconstructed with the evaluation renderer. The right shows the resulting motion. The student also receives pusher proprioception. |
+
+Download [lab.html](demo/lab.html?raw=true) and open it in a browser. Use Space to play or pause and the arrow keys to step. Select the third tab and scene 710029 for a case where the fully discrete policy finishes sooner. The fourth tab compares students with and without distillation. The player uses saved targets and physically replayed poses. It does not run policy inference.
