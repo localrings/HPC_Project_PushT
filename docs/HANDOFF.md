@@ -110,8 +110,8 @@ All four videos replay seed 42, draw 0. They show selected cases. The closing st
 | Clip | Scene | What to look for |
 |---|---:|---|
 | Joint generation | 710029 | The edge and the two commanded increments update at every step. |
-| Contact intervention | 610057 | Same development prefix and weights. The right side forces E4 on steps 14–25. Playback slows to 0.25× around the intervention. |
-| Fine control | 710051 | The fully discrete and hybrid policies first exceed 90% on steps 116 and 118, then finish on steps 169 and 122. Playback zooms and slows to 0.5×. |
+| Contact intervention | 610057 | Same development prefix and weights. The right side forces E4 on steps 14–25. Playback slows to 0.25× around the intervention. Both paired clips use 100 Hz physics replay of the saved 10 Hz targets. |
+| Fine control | 710103 | Both cross 90% (steps 82 and 99). HSP finishes on step 101 at 95.34%. Fully Discrete peaks at 94.35% and ends at 90.45% after 300 steps. Playback zooms to 0.5× speed near the threshold, then runs at 2× after HSP finishes. |
 | Vision | 710098 | The pre-action 128 × 128 image on the left was reconstructed with the evaluation renderer. The right shows the resulting motion. The student also receives pusher proprioception. |
 
-Download [lab.html](demo/lab.html?raw=true) and open it in a browser. Use Space to play or pause and the arrow keys to step. Select the third tab and scene 710029 for a case where the fully discrete policy finishes sooner. The fourth tab compares students with and without distillation. The player uses saved targets and physically replayed poses. It does not run policy inference.
+Download [lab.html](demo/lab.html?raw=true) and open it in a browser. Use Space to play or pause and the arrow keys to step. In the third tab, both policies succeed on scene 710051. Select scene 710029 for a case where the fully discrete policy finishes sooner. The fourth tab compares students with and without distillation. The player uses saved targets and physically replayed poses. It does not run policy inference.

@@ -12,9 +12,13 @@ A robot can push the same object from several sides. Averaging those motions can
 |:---:|:---:|:---:|
 | **89.04%** | **73.38%** | **3.31M parameters** |
 
-- **Joint generation.** A single recurrent Transformer predicts a contact distribution and an edge-conditioned velocity at every step.
-- **Physical control.** Forcing another reachable edge changes which edge the pusher actually touches. Continuous motion also improves completion near the goal compared with discretizing both action axes.
-- **Visual transfer.** A state teacher supervises both outputs of an RGB student. The student runs alone at inference.
+- **Native heterogeneous generation.** A unified Transformer jointly models discrete semantic decisions and continuous motor actions through modality-specific generation heads and explicit cross-modal conditioning.
+
+- **Streaming closed-loop control.** The model continuously incorporates incoming observations and generates actions step by step, enabling low-latency, observation-conditioned control without action chunking.
+
+- **Physically grounded and precise execution.** Discrete decisions directly influence physical contact behavior, while native continuous generation improves fine-grained control, motion smoothness, and task completion compared with fully discrete generation.
+
+- **Modality-aware visual distillation.** A privileged-state teacher transfers both discrete decision distributions and conditional continuous velocities to a visual student, which operates independently at inference.
 
 ## Demo
 
