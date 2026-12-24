@@ -10,7 +10,7 @@ if (
     != "ffe9227db51d596e356541a10e619978ed09062e7afad581b4e426bafe2a4664"
 ):
     raise RuntimeError(
-        "Download the pinned SFP network as described in docs/HANDOFF.md"
+        "Download the pinned SFP network as described in README.md#adapted-sfp"
     )
 from sfp_upstream import ConditionalUnet1D
 

@@ -2,7 +2,7 @@
 
 **Joint discrete decisions and continuous motion for robotic manipulation**
 
-[Demo](#demo) · [Method](#method) · [Dataset](#dataset) · [Results](#experimental-results) · [Checkpoint](models/S-R.pt?raw=true) · [Reproduction](#reproduction)
+[Demo](#demo) · [Method](#method) · [Dataset](#dataset) · [Results](#experimental-results) · [Checkpoints](#getting-started) · [Reproduction](#reproduction)
 
 ## Overview
 
@@ -15,7 +15,7 @@ A robot can push the same object from several sides. Averaging those motions can
 - **Native heterogeneous generation.** A unified Transformer jointly models discrete semantic decisions and continuous motor actions through modality-specific generation heads and explicit cross-modal conditioning.
 - **Streaming closed-loop control.** The model continuously incorporates incoming observations and generates actions step by step, enabling low-latency, observation-conditioned control without action chunking.
 - **Physically grounded and precise execution.** Discrete decisions directly influence physical contact behavior, while native continuous generation improves fine-grained control, motion smoothness, and task completion compared with fully discrete generation.
-- **Modality-aware visual distillation.** A privileged-state teacher transfers both discrete decision distributions and conditional continuous velocities to a visual student, which operates independently at inference.
+- **State-to-Vision Distillation.** A state teacher transfers both the distribution over contact edges and the continuous velocity conditioned on each edge. The student acts independently from RGB and pusher proprioception.
 
 ## Demo
 
@@ -117,7 +117,7 @@ We reused frozen HSP seed 42 after the primary evaluation. Of 200 scenes × 8 dr
 
 The earlier development experiment gave 22.19% → 55.69% target hits and 91.26% → 87.30% task success. [789 triggered pairs](results/intervention_trials.csv) · [Statistics](results/intervention.csv)
 
-### Visual policy distillation
+### State-to-Vision Distillation
 
 | RGB policy | Parameters | Original comparison | Frozen confirmation |
 |---|---:|---:|---:|
@@ -133,9 +133,29 @@ With the same teacher and optimization budget, the distilled student achieved 71
 
 </details>
 
+### Streaming control latency
+
+| Policy | Parameters | Control P50 | Control P95 |
+|---|---:|---:|---:|
+| SFP (adapted) | 63.74M | 3.87 ms | 3.96 ms |
+| Fully Discrete | 3.57M | 2.09 ms | 3.94 ms |
+| **HSP** | **3.31M** | **1.51 ms** | **1.60 ms** |
+| Visual HSP + Distillation | 6.21M | 4.00 ms | 4.12 ms |
+
+[Recorded timings](results/latency.csv) cover one observation through the return of a CPU action. They include input preparation, device transfers and RGB rendering for vision. Physics is timed separately. We measured seed 42 at batch size one on the same exclusive GPU in separate sessions. Model size, implementation and machine load all affect these numbers. In particular, the adapted SFP network has about 19 times as many parameters as HSP. [Measurement protocol](#measure-control-latency)
+
+**Protocol recheck.** A second run of the [public script](src/evaluate.py) measured control P50 / P95 of 4.28 / 4.47 ms for SFP, 1.59 / 1.68 ms for Fully Discrete, 1.52 / 1.62 ms for HSP and 4.01 / 4.13 ms for Visual HSP + Distillation. The median gap between Fully Discrete and HSP shrank from 0.58 ms to 0.07 ms. These timings support low single-step latency for HSP. They do not establish an architectural speed advantage. [Recheck data](results/latency_recheck.csv) · [Runtime and checkpoint hashes](results/latency_device.json)
+
 ## Getting started
 
-Use a Linux shell and Python 3.11. The repository includes D1 and the [HSP checkpoint](models/S-R.pt?raw=true) for seed 42, EMA epoch 85. No training is needed for the CPU demo.
+Use a Linux shell and Python 3.11. The repository includes D1 and two frozen seed-42 checkpoints. Both work offline after installation.
+
+| Policy | Run ID | Selection | Confirmation success |
+|---|---|---|---:|
+| [HSP](models/S-R.pt?raw=true) | `S-R_D1_42_v7` | EMA 85 | 91.38% |
+| [Visual HSP + Distillation](models/) | `PolicyKD_D1_42_R2` | EMA 100 | 71.06% |
+
+The visual checkpoint ships in four parts. The loader assembles `models/Visual-HSP-KD.pt` and checks its SHA-256 against the frozen checkpoint. The visual student requires neither teacher weights nor an ImageNet download at inference. The overview reports three-seed averages.
 
 ```bash
 git clone https://github.com/localrings/HPC_Project_PushT.git
@@ -143,6 +163,7 @@ cd HPC_Project_PushT
 python3.11 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
+python src/release.py
 python src/verify.py --smoke
 python src/demo.py --scene 710000 --rep 0 > rollout.csv
 ```
@@ -166,7 +187,7 @@ The commands, checkpoint paths and CSVs use the original run IDs. HSP uses State
 | Visual HSP | `--model S-R --obs R2` | RGB + proprioception |
 | Visual HSP + Distillation | `--model PolicyKD --obs R2` | RGB + proprioception |
 
-The released `models/S-R.pt` is HSP. Its historical run ID is `S-R_D1_42_v7`. New runs use `S-R_D1_42`.
+New HSP runs use `S-R_D1_42`. The historical seed-42 checkpoint uses `S-R_D1_42_v7`.
 
 </details>
 
@@ -180,6 +201,56 @@ python3 src/report.py
 Run `python src/contact_confirmation.py` to verify the contact windows against the recorded hit flags, check free outcomes against the frozen archive and rebuild the supplementary intervals.
 
 The report verifies archived confirmation scores and regenerates the chart. To reproduce the six confirmation intervals with NumPy, run `python src/confirmation.py`. These scripts read saved data without repeating policy inference. The training commands below use the original comparison scenes.
+
+### Run confirmation inference
+
+[Inference](src/infer_confirmation.py) verifies the checkpoint against the frozen manifest, then replays the original ordered 200 scenes in batches of 100. Stochastic policies use draws 0–7. Deterministic policies use draw 0. Choose an allocated CUDA device before running the commands below. For a quick CPU check, append `--device cpu --smoke` to either inference command. This checks two scenes for five steps without writing results.
+
+```bash
+python src/infer_confirmation.py S-R_D1_42_v7
+python src/infer_confirmation.py PolicyKD_D1_42_R2
+python src/check_chain.py --confirmation runs/confirmation/S-R_D1_42_v7
+python src/check_chain.py --confirmation runs/confirmation/PolicyKD_D1_42_R2
+```
+
+Each run writes rollout shards, `test.csv` and first-draw `final_rows.npz` to a fresh directory under `runs/confirmation/`. The chain checker writes `chain.csv` for draw 0. Use `--output` for a new inference root on repeat runs. The script reports success, per-rollout differences and CSV byte equality. Small changes in polygon area rounding can affect the last decimal places of coverage. Floating-point differences can change trajectories across devices. The other 21 entries in [the manifest](results/confirmation/runs.csv) require their original checkpoint via `--checkpoint`. Newly trained weights can be evaluated on the original comparison below.
+
+### Measure control latency
+
+The benchmark host identifies GPU 6 as `NVIDIA RPBZZZ6` in both NVIDIA-SMI and PyTorch. We report this device string because a retail model name was unavailable. The environment uses PyTorch 2.8.0+cu128, FP32 parameters and no autocast. The protocol check recorded TF32 disabled for matrix multiplication and allowed for cuDNN. The historical CSV lacks per-run TF32 flags.
+
+Expose one exclusive GPU by physical index in `CUDA_VISIBLE_DEVICES`. The [benchmark](src/evaluate.py) checks for other compute processes every 100 steps. It runs two passes at batch size one, each with 100 warm-up and 1,000 timed steps. The first measures synchronized wall time for control, physics and the full loop. The second synchronizes at each component boundary. Component percentiles cannot be summed to recover control latency.
+
+```bash
+python src/evaluate.py S-R_D1_42_v7 latency
+python src/evaluate.py PolicyKD_D1_42_R2 latency
+# After obtaining the corresponding runs/<ID>/best_joint.pt
+python src/evaluate.py S-Discrete_D1_42 latency
+python src/evaluate.py SFP2_D1_42 latency
+```
+
+Each `runs/benchmarks/<ID>/` receives `latency.csv` in the published long format (milliseconds, peak allocated memory in MiB) and `device.json` with runtime settings and checkpoint hash. The published measurements remain unchanged.
+
+### Adapted SFP
+
+Download the [upstream network](https://github.com/siddancha/streaming-flow-policy/blob/ea08aa9bf24fe9960abc85d5ed69023ce7a91cc8/streaming_flow_policy/pusht/dp_state_notebook/network.py) from the pinned revision. The file stays outside version control. From the repository root on Linux, run the following in a subshell.
+
+```bash
+(
+  set -eu
+  rev=ea08aa9bf24fe9960abc85d5ed69023ce7a91cc8
+  sha=ffe9227db51d596e356541a10e619978ed09062e7afad581b4e426bafe2a4664
+  tmp=$(mktemp src/sfp.XXXXXX)
+  trap 'rm -f "$tmp"' EXIT
+  curl -fsSL --retry 3 "https://raw.githubusercontent.com/siddancha/streaming-flow-policy/$rev/streaming_flow_policy/pusht/dp_state_notebook/network.py" -o "$tmp"
+  printf '%s  %s\n' "$sha" "$tmp" | sha256sum -c -
+  mv "$tmp" src/sfp_upstream.py
+)
+python src/sfp2.py train --seed 42
+python src/sfp2.py test --seed 42
+```
+
+### Training and original comparison
 
 **Rebuild D1 (optional).** Use the [human demonstration archive](https://diffusion-policy.cs.columbia.edu/data/training/pusht.zip) at `runs/pusht.zip` and fresh output directories. Training uses the bundled, hash-checked D1 by default.
 
@@ -212,14 +283,14 @@ for model in S-R PolicyKD; do
 done
 ```
 
-Evaluation writes `test.csv` and first-draw trajectories in `final_rows.npz` inside each run directory. The checker replays those targets in physics and writes `chain.csv`. The [adapted Streaming Flow Policy](src/sfp2.py) uses a [pinned network](https://github.com/siddancha/streaming-flow-policy/blob/ea08aa9bf24fe9960abc85d5ed69023ce7a91cc8/streaming_flow_policy/pusht/dp_state_notebook/network.py) saved as `src/sfp_upstream.py`. Full training requires CUDA.
+Evaluation writes `test.csv` and first-draw trajectories in `final_rows.npz` inside each run directory. The checker replays those targets in physics and writes `chain.csv`. Full training requires CUDA.
 
 ## Repository structure
 
 | Path | Contents |
 |---|---|
 | [src/](src/) · [config](src/config/) | Training, inference, evaluation, physical replay and frozen scene pools |
-| [data/](data/) · [models/](models/) | D1, split metadata and the released state checkpoint |
+| [data/](data/) · [models/](models/) | D1, split metadata and the released state and visual checkpoints |
 | [results/](results/) | [Confirmation evidence](results/confirmation/), original episode scores, [contact records](results/contact_events.csv), interventions and [latency](results/latency.csv) |
 | [docs/](docs/) | [Confirmation figure](docs/comparison.svg), [demos](docs/demo/) and [assignment](docs/HPC-Assignment.pdf) |
 | [AI usage](ai_usage.md) | Research assistance and verification scope |

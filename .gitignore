@@ -13,3 +13,5 @@ __pycache__/
 
 /src/sfp_upstream.py
 /rollout.csv
+
+/models/Visual-HSP-KD.pt

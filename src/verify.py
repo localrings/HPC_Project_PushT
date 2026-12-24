@@ -70,7 +70,9 @@ def smoke():
     import numpy as np
     from train import load, Policy, run
 
-    for path in [Path("models/S-R.pt")]:
+    from release import RELEASE, checkpoint
+    for key in RELEASE:
+        path = checkpoint(key)
         ck = load(path)
         net = Policy(ck["config"]).eval()
         net.load_state_dict(ck["model"], strict=True)

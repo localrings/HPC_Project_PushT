@@ -62,14 +62,21 @@ def assess(a, scene):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('run', type=Path)
-    run = parser.parse_args().run
+    parser.add_argument('--confirmation', action='store_true')
+    args = parser.parse_args()
+    run = args.run
+    if args.confirmation:
+        from infer_confirmation import manifest
+        scenes, _ = manifest(run.name)
+    else:
+        scenes = range(710000, 710200)
     tracks = np.load(run / 'final_rows.npz')['tracks']
     with (run / 'test.csv').open() as f:
         rows = [r for r in csv.DictReader(f) if r['rep'] == '0']
     assert len(rows) == len(tracks) == 200
     results = []
     for i, (r, a) in enumerate(zip(rows, tracks)):
-        assert int(r['scene']) == 710000 + i
+        assert int(r['scene']) == scenes[i]
         a = a[:int(r['steps'])]
         assert abs(a[:, 10].max() - float(r['max_coverage'])) < 1e-7
         results.append(assess(a, int(r['scene'])))

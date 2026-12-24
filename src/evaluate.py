@@ -1,3 +1,5 @@
+import subprocess
+from release import checkpoint
 from train import *
 import statistics as st
 from env import PushTEnv
@@ -16,103 +18,121 @@ def dist(a):
 
 
 @torch.inference_mode()
-def latency(m, stats, p):
-    dev = "cuda"
-    om, sd, am, ad = params(stats)
-    env = PushTEnv(legacy=True)
-    env.seed(200000)
-    raw = env.reset()
-    x = features(np.array([raw]))
-    h = m.reset(1)
-    a = (torch.tensor(x[:, :2], device=dev) - am) / ad
-    t = torch.zeros(1, device=dev, dtype=torch.long)
-    pc = t - 1
-    prop = scaleprop(torch.tensor(np.c_[x[:, :2], np.zeros((1, 3), "f")], device=dev))
-    state = torch.tensor(x, device=dev)
-    vision = m.c["tokens"] > 0 and m.c["obs"] != "O1"
+def timing(m, s, short=False):
+    """Wall-clock passes for complete control and synchronized components."""
+    dev = m.init.device
+    vis = bool(m.c['tokens'])
+    sfp = m.c['name'] in ('SFP', 'SFP2')
+    H = m.c['flow']['H'] if sfp else 16
+    (om, od, am, sd) = params(s, dev)
 
-    def prep(obs, pos):
-        if vision:
-            return (obs, pos)
-        z = (obs - om) / sd
-        if m.c["obs"] == "O1":
-            return (z[:, 2:], pos)
-        return torch.cat((z, pos[:, 2:]), 1) if m.c["obs"] == "state8" else z
+    def exclusive():
+        if short:
+            return
+        gpu = os.environ['CUDA_VISIBLE_DEVICES']
+        if not gpu.isdigit():
+            raise ValueError("Expose one physical GPU index")
+        pids = subprocess.check_output(['nvidia-smi', '-i', gpu, '--query-compute-apps=pid', '--format=csv,noheader,nounits'], text=True)
+        if set(map(int, pids.split())) != {os.getpid()}:
+            raise RuntimeError('GPU no longer exclusive')
 
-    def policy(inp):
-        nonlocal h, a, t, pc
-        z = m.obs(inp)
-        h, l, pc, y = decide(
-            m, h, z, a, t, -torch.empty((1, 8), device=dev).exponential_().log(), pc=pc
-        )
-        action = (am + ad * y).clamp(0, 512)
-        a = (action - am) / ad
-        t += 1
-        return action
-
-    def sync():
-        torch.cuda.synchronize()
+    def stamp():
+        if dev.type == 'cuda':
+            torch.cuda.synchronize()
         return time.perf_counter()
+    if not short:
+        torch.cuda.reset_peak_memory_stats()
+    times = []
+    exclusive()
+    # Separate passes keep stage synchronization out of control latency.
+    for parts in [False, True]:
+        new = True
+        for i in range(12 if short else 1100):
+            if i % 100 == 0:
+                exclusive()
+            if new:
+                env = PushTEnv(legacy=True)
+                env.seed(200000 + i % 30)
+                r = env.reset()
+                last = r[:2].copy()
+                h = m.reset(1)
+                a = (torch.tensor(r[None, :2], dtype=torch.float, device=dev) - am) / sd
+                t = torch.zeros(1, dtype=torch.long, device=dev)
+                pc = t - 1
+                j = 0
+            t0 = stamp()
+            x = features(r[None])
+            rgb = render(x[0])[None] if vis else None
+            if vis or m.c['obs'] == 'state8':
+                prop = scaleprop(torch.tensor(np.r_[r[:2], (r[:2] - last) * 10, j > 0][None], dtype=torch.float, device=dev))
+            last = r[:2].copy()
+            if vis:
+                inp = (torch.tensor(rgb, device=dev), prop)
+            else:
+                inp = (torch.as_tensor(x, device=dev) - om) / od
+                if m.c['obs'] == 'state8':
+                    inp = torch.cat([inp, prop[:, 2:]], 1)
+            t1 = stamp() if parts else 0
+            z = m.obs(inp)
+            t2 = stamp() if parts else 0
+            (h, l) = m.advance(h, z, a, t > 0, t, pc)
+            t3 = stamp() if parts else 0
+            if m.cond:
+                pc = (l - torch.empty_like(l).exponential_().log()).argmax(1)
+            tau = t.remainder(8).float() / H if sfp else phase(t, m.c['flow'])
+            v = m.velocity(a, tau, h, m.emb(pc) if m.cond else None)
+            t4 = stamp() if parts else 0
+            u = (am + sd * (a + v / H)).clamp(0, 512)
+            a = (u - am) / sd
+            t += 1
+            action = u.cpu().numpy()[0].astype(float)
+            t5 = stamp()
+            (r, _, new, _) = env.step(action)
+            j += 1
+            new = new or j >= 300
+            t6 = stamp()
+            if i >= (2 if short else 100):
+                if parts:
+                    times.append(dict(prep=t1 - t0, encoder=t2 - t1, body_and_logits=t3 - t2, sampling_velocity=t4 - t3, output=t5 - t4))
+                else:
+                    times.append(dict(control=t5 - t0, physics=t6 - t5, loop=t6 - t0))
+    exclusive()
+    result = []
+    for k in ('prep', 'encoder', 'body_and_logits', 'sampling_velocity', 'output', 'control', 'physics', 'loop'):
+        v = np.array([x[k] for x in times if k in x]) * 1000
+        result.append(dict(
+            stage=k, n=len(v), p50=np.median(v),
+            p95=np.percentile(v, 95), p99=np.percentile(v, 99),
+            params=sum(x.numel() for x in m.parameters()),
+            peak_MB=torch.cuda.max_memory_allocated() / 2**20 if not short else None,
+        ))
+    return result
 
-    resident = (
-        torch.tensor(render(x[0], m.c["size"])[None], device=dev) if vision else state
-    )
-    records = []
-    torch.cuda.reset_peak_memory_stats()
-    for i in range(1100):
-        start = sync()
-        image = render(x[0], m.c["size"])[None] if vision else x
-        r = time.perf_counter()
-        rawgpu = torch.as_tensor(image.copy(), device=dev)
-        q = sync()
-        pos = scaleprop(
-            torch.tensor(np.c_[x[:, :2], np.zeros((1, 3), "f")], device=dev)
-        )
-        inp = prep(rawgpu, pos)
-        out = policy(inp).cpu().numpy()
-        end = sync()
-        policy(prep(resident, prop))
-        res = sync()
-        z = m.obs(inp)
-        enc = sync()
-        hh, l = m.advance(h, z, a, t > 0, t, pc)
-        tr = sync()
-        e = (l - torch.empty_like(l).exponential_().log()).argmax(-1)
-        v = m.velocity(a, phase(t, m.c["flow"]), hh, m.emb(e) if m.cond else None)
-        he = sync()
-        action = (am + ad * (a + v / 16)).clamp(0, 512).cpu().numpy()
-        post = sync()
-        env.step(out[0])
-        phy = time.perf_counter()
-        if i >= 100:
-            records.append(
-                dict(
-                    complete=end - r,
-                    resident=res - end,
-                    render=r - start,
-                    transfer=q - r,
-                    encoder=enc - res,
-                    transformer=tr - enc,
-                    heads=he - tr,
-                    postprocess=post - he,
-                    physics=phy - post,
-                )
-            )
-    row = dict(
-        model=p.name,
-        gpu=os.environ["CUDA_VISIBLE_DEVICES"],
-        params=sum(v.numel() for v in m.parameters()),
-        peak_MB=torch.cuda.max_memory_allocated() / 2**20,
-    )
-    for k in records[0]:
-        for q, val in zip(
-            [50, 95, 99], np.percentile([x[k] * 1000 for x in records], [50, 95, 99])
-        ):
-            row[("" if k == "complete" else k + "_") + "p" + str(q)] = val
-    savecsv(p / "latency.csv", [row])
+
+def benchmark(key):
+    from infer_confirmation import policy
+
+    ck = load(checkpoint(key))
+    m = policy(ck, "cuda")
+    if next(m.parameters()).dtype != torch.float32:
+        raise ValueError("Expected FP32 parameters")
+    rows = [dict(model=key, **row) for row in timing(m, ck["stats"])]
+    dest = Path("runs/benchmarks") / key
+    dest.mkdir(parents=True, exist_ok=True)
+    savecsv(dest / "latency.csv", rows)
+    dump(dest / "device.json", dict(
+        gpu=torch.cuda.get_device_name(), torch=torch.__version__, cuda=torch.version.cuda,
+        batch=1, warmup=100, samples=1000, dtype="float32", autocast=False,
+        matmul_tf32=torch.backends.cuda.matmul.allow_tf32,
+        cudnn_tf32=torch.backends.cudnn.allow_tf32,
+        checkpoint=hashlib.sha256(checkpoint(key).read_bytes()).hexdigest(),
+    ))
+    print(dest, next(r for r in rows if r["stage"] == "control"))
 
 
 def main(key, task):
+    if task == "latency":
+        return benchmark(key)
     p = Path("runs", key)
     ck = load(p / "best_joint.pt")
     c = ck["config"]
@@ -123,9 +143,7 @@ def main(key, task):
         m = Policy(c).cuda().eval()
     m.load_state_dict(ck["model"])
     stats = ck["stats"]
-    if task == "latency":
-        latency(m, stats, p)
-    elif task == "test":
+    if task == "test":
         dest = p / "final_rows.csv"
         evaluate(m, stats, pools["final"], dest, trace=True)
         a = list(csv.DictReader(open(dest)))

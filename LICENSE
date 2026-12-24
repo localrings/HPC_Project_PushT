@@ -21,7 +21,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 Scope
-This license covers original project code and the four trained checkpoints
+This license covers original project code and the released trained checkpoints
 under models/ to the extent of the contributors' rights. For these checkpoints,
 "Software" includes the model parameters and associated configuration.
 Third-party code retains its own notices (see src/LICENSE-PushT).
