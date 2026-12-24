@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 360" role="img" aria-label="Control latency and success for seed 42"><rect width="820" height="360" rx="15" fill="#f5f8fb"/><g font-family="Arial,sans-serif" font-size="14" fill="#425570"><text x="32" y="32" font-size="17" font-weight="bold">Success (%)</text><text x="785" y="32" text-anchor="end">D1  /  Seed 42</text>
+<path d="M72 256.0H780" stroke="#d5dfea"/><text x="55" y="261.0" text-anchor="end">20</text>
+<path d="M72 207.0H780" stroke="#d5dfea"/><text x="55" y="212.0" text-anchor="end">40</text>
+<path d="M72 158.0H780" stroke="#d5dfea"/><text x="55" y="163.0" text-anchor="end">60</text>
+<path d="M72 109.0H780" stroke="#d5dfea"/><text x="55" y="114.0" text-anchor="end">80</text>
+<path d="M72 59.99999999999997H780" stroke="#d5dfea"/><text x="55" y="64.99999999999997" text-anchor="end">100</text>
+<text x="72" y="320" text-anchor="middle">0</text>
+<text x="212" y="320" text-anchor="middle">1</text>
+<text x="352" y="320" text-anchor="middle">2</text>
+<text x="492" y="320" text-anchor="middle">3</text>
+<text x="632" y="320" text-anchor="middle">4</text>
+<text x="772" y="320" text-anchor="middle">5</text>
+<circle cx="294.72171452641487" cy="218.02499999999998" r="4" fill="#345b98" stroke="white"/><text x="312.72171452641487" y="223.02499999999998" fill="#345b98" text-anchor="start" font-weight="bold">B0-R · 35.5%</text>
+<circle cx="641.8629468679428" cy="135.490625" r="4" fill="#345b98" stroke="white"/><text x="623.8629468679428" y="126.490625" fill="#345b98" text-anchor="end" font-weight="bold">H-R + R2 · 69.2%</text>
+<path d="M289 89 L302 105" stroke="#345b98"/><circle cx="288.4454944431782" cy="86.79687499999997" r="4" fill="#345b98" stroke="white"/><text x="305.4454944431782" y="110.79687499999997" fill="#345b98" text-anchor="start" font-weight="bold">H-R · 89.1%</text>
+<circle cx="299.26668044924736" cy="78.68124999999998" r="4" fill="#345b98" stroke="white"/><text x="320.26668044924736" y="68.68124999999998" fill="#345b98" text-anchor="start" font-weight="bold">I-R · 92.4%</text>
+<circle cx="652.3699046373367" cy="166.57500000000002" r="4" fill="#345b98" stroke="white"/><text x="667.3699046373367" y="183.57500000000002" fill="#345b98" text-anchor="start" font-weight="bold">S-R + R2 · 56.5%</text>
+<path d="M281 87 L266 79" stroke="#08775e"/><circle cx="283.98319271206856" cy="88.17499999999998" r="3" fill="#08775e" stroke="white"/><text x="263.98319271206856" y="81.17499999999998" fill="#08775e" text-anchor="end" font-weight="bold">S-R · 88.5%</text>
+<circle cx="614.0739576220512" cy="154.325" r="4" fill="#345b98" stroke="white"/><text x="597.0739576220512" y="169.325" fill="#345b98" text-anchor="end" font-weight="bold">SFP2 · 61.5%</text>
+<text x="420" y="347" text-anchor="middle">P50 control latency (ms)</text></g></svg>

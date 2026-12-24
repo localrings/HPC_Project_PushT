@@ -76,8 +76,7 @@ def main(key, name, d, seed, epochs, obs, source):
         == hashlib.sha256(Path("src/config/frozen.json").read_bytes()).hexdigest()
     )
     assert not c["tokens"] or obs == "O1" or (visionpath(c) / "accepted.json").exists()
-    policy = Path("src/config/eval_interval.json")
-    fast = policy.exists() and key in json.load(open(policy))["keys"]
+    fast = obs == "R2"
     if (p / "config.yaml").exists():
         oldcfg = yaml.safe_load((p / "config.yaml").read_text())
         if fast:
@@ -195,26 +194,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--model",
-        default="I-MR2",
-        choices=["I-MR2", "H-R", "J-R", "I-R", "MR2-R", "J-CF", "MR2-CF", "I-MR2-CF"],
+        default="S-R",
+        choices=["S-R", "I-R", "B0-R", "B-R", "F-R", "H-R", "H-R:NoCE", "U-Latent"],
     )
-    parser.add_argument(
-        "--obs",
-        default="state6",
-        choices=[
-            "state6",
-            "state8",
-            "cnn4",
-            "cnn16",
-            "cnn16_pose",
-            "R1",
-            "R2",
-            "H1",
-            "H2",
-            "O1",
-        ],
-    )
-    parser.add_argument("--dataset", default="D1", choices=["D1", "D2-N", "D2-PR"])
+    parser.add_argument("--obs", default="state6", choices=["state6", "R2"])
+    parser.add_argument("--dataset", default="D1", choices=["D1"])
     parser.add_argument("--seed", default=42, type=int)
     args = parser.parse_args()
     key = f"{args.model}_{args.dataset}_{args.seed}" + (

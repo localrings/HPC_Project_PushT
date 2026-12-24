@@ -64,7 +64,7 @@ def config(name, seed=42, data="D1", epochs=100, obs="state6"):
         c["rate"] = 2
     if base == "MR2-P":
         c["flow"]["phase"] = True
-    if base == "U-Latent":
+    if base == "U-Latent" or name == "H-R:NoCE":
         c["loss"]["edge_weight"] = 0.0
     if obs.endswith("_pose"):
         c.update(pose=True, pose_mse_weight=0.1)
@@ -109,33 +109,19 @@ def sample(ds, c, ep):
             return
         arr = ids[ds.source[ids] == src]
         assert len(arr)
-        gen = np.random.default_rng(
-            [c["seed"], ep if src == 1 or c["dataset"] == "D1" else (ep + 1) // 2, src]
-        )
-        if src != 1 and c["dataset"] != "D1" and ep % 2 == 0:
-            # complementary half of a deterministic permutation
-            arr = gen.permutation(arr)[::-1]
-            first = True
-        else:
-            first = False
+        gen = np.random.default_rng([c["seed"], ep, src])
         while count:
-            for i in (arr if first else gen.permutation(arr)):
+            for i in gen.permutation(arr):
                 n = min(count, ds.nact[i])
                 count -= n
                 if n:
                     pairs.append((int(i), int(ds.ma_indices[i][n - 1]) + 1, int(n)))
                 if not count:
                     return
-            first = False
 
+    assert c["dataset"] == "D1"
     draw(1, 32246)
-    if c["dataset"] == "D1":
-        draw(0, 128986)
-    else:
-        draw(0, 64493)
-        qs = [q // 2 for q in c["quota"]]
-        for j, n in enumerate(qs):
-            draw(2 + j, n)
+    draw(0, 128986)
     rng.shuffle(pairs)
 
     def arrange(order):
@@ -143,34 +129,8 @@ def sample(ds, c, ep):
         return groups, sum((max(r[1] for r in b) + 31) // 32 for b in groups)
 
     groups, num = arrange(sorted(pairs, key=lambda r: r[1] // 48))
-    if c["dataset"] != "D1":
-        target = json.loads(Path("src/config/updates42.json").read_text())[
-            (ep - 1) % 100
-        ]
-        if num < target:
-            for width in [64, 96, 128, 192, 320]:
-                groups, num = arrange(sorted(pairs, key=lambda r: r[1] // width))
-                if num >= target:
-                    break
-        if c["dataset"] == "D2-PR":
-            num -= sum(
-                1
-                for batch in groups
-                for off in range(0, max(x[1] for x in batch), 32)
-                if not supervised(ds, batch, off)
-            )
-        assert num >= target
-    else:
-        target = num
     rng.shuffle(groups)
-    return groups, num, target
-
-
-def supervised(ds, batch, off):
-    return any(
-        np.any((ds.ma_indices[j] >= off) & (ds.ma_indices[j] < min(l, off + 32)))
-        for j, l, _ in batch
-    )
+    return groups, num, num
 
 
 def block(ds, rows):
@@ -255,14 +215,6 @@ def train_epoch(net, ds, opt, ep, smoke=False, ema=None):
         for off in range(0, T, 32):
             sub = {k: x[:, off : off + 32] for k, x in b.items()}
             L = sub["t"].size(1)
-            if c["dataset"] == "D2-PR" and not supervised(ds, batch, off):
-                assert not sub["ma"].any() and not sub["me"].any()
-                with torch.no_grad(), torch.autocast(
-                    "cuda", dtype=torch.bfloat16, enabled=net.init.is_cuda
-                ):
-                    encode(net, ds, sub)
-                    h, _, _, pc = unroll(net, sub, h, pc)
-                continue
             if not cnt or (cnt * target) // num != ((cnt - 1) * target) // num:
                 opt.zero_grad(set_to_none=True)
             h0 = h

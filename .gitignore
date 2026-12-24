@@ -10,3 +10,6 @@ __pycache__/
 /runs/
 /logs/
 /weights/
+
+/src/sfp_upstream.py
+/rollout.csv
