@@ -13,11 +13,8 @@ A robot can push the same object from several sides. Averaging those motions can
 | **89.04%** | **73.38%** | **3.31M parameters** |
 
 - **Native heterogeneous generation.** A unified Transformer jointly models discrete semantic decisions and continuous motor actions through modality-specific generation heads and explicit cross-modal conditioning.
-
 - **Streaming closed-loop control.** The model continuously incorporates incoming observations and generates actions step by step, enabling low-latency, observation-conditioned control without action chunking.
-
 - **Physically grounded and precise execution.** Discrete decisions directly influence physical contact behavior, while native continuous generation improves fine-grained control, motion smoothness, and task completion compared with fully discrete generation.
-
 - **Modality-aware visual distillation.** A privileged-state teacher transfers both discrete decision distributions and conditional continuous velocities to a visual student, which operates independently at inference.
 
 ## Demo
