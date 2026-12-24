@@ -35,20 +35,17 @@ These are [selected held-out examples](docs/replays.csv). End cards report aggre
 
 ```mermaid
 flowchart LR
-  O["Observation + previous target"] --> T["Streaming Transformer"]
-  T <--> H["Recurrent state"]
-  T --> C["Sample 1 of 8 edges"]
+  O["Observation + previous action"] --> T["Streaming Transformer"]
+  H["Recurrent state"] --> T
+  T --> H
+  T --> C["Sample one of 8 edges"]
   T --> V["Conditional velocity"]
-  C -->|Selected edge| V
+  C --> V
   V --> A["Update 2D target"]
-  A --> E["PushT physics"]
-  E -->|Next observation| O
-  classDef neutral fill:#f6f8fa,stroke:#94a3b8,color:#18293e
-  classDef discrete fill:#ddebff,stroke:#2671dc,color:#153c75
-  classDef continuous fill:#caf3e1,stroke:#148963,color:#10533f
-  class O,H,T,A,E neutral
-  class C discrete
-  class V continuous
+  A --> E["Physics"]
+  E --> O
+  style C fill:#ddebff,stroke:#2671dc,color:#112238
+  style V fill:#caf3e1,stroke:#148963,color:#112238
 ```
 
 $$
