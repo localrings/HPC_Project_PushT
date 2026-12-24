@@ -8,9 +8,9 @@
 
 A robot can push the same object from several sides. Averaging those motions can send it between useful contact points. Our **Hybrid Streaming Policy (HSP)** picks an edge of the T-block, then generates a continuous movement conditioned on that choice. It observes the physical result before choosing again.
 
-| State success | RGB + proprioception success | State policy size |
+| State · confirmation | RGB + proprioception · confirmation | State policy size |
 |:---:|:---:|:---:|
-| **89.04%** | **73.38%** | **3.31M parameters** |
+| **91.06%** | **73.73%** | **3.31M parameters** |
 
 - **Native heterogeneous generation.** A unified Transformer jointly models discrete semantic decisions and continuous motor actions through modality-specific generation heads and explicit cross-modal conditioning.
 - **Streaming closed-loop control.** The model continuously incorporates incoming observations and generates actions step by step, enabling low-latency, observation-conditioned control without action chunking.
@@ -29,7 +29,7 @@ A robot can push the same object from several sides. Averaging those motions can
 
 **Blue** marks the selected edge, **green** the action increment (arrow scaled ×3), and **orange** the forced edge. The intervention pairs free control on the left with a 12-step override on the right. Fine control pairs fully discrete on the left with hybrid on the right. Vision pairs the reconstructed RGB input with the annotated outcome.
 
-These are selected real rollouts. Closing metrics aggregate the experiments below. Open the downloaded HTML locally to pause, step, change speed or switch scenes. All data are embedded. [Scene IDs, alignment and controls](docs/HANDOFF.md#demo-guide)
+These clips show selected rollouts from the original comparison and development sets. Their closing statistics refer to those sets. The frozen confirmation results appear below. Open the downloaded HTML locally to pause, step, change speed or switch scenes. All data are embedded.
 
 ## Method
 
@@ -54,7 +54,7 @@ $$
 
 **HSP** maintains one recurrent state. Given the updated context, previous target and sampled edge, the velocity head is deterministic. It advances the normalized target by $v_t/16$ and clips the resulting pixel coordinates to the workspace. The environment executes one action at 10 Hz. Randomness enters through edge sampling.
 
-For labeled steps, training combines edge cross-entropy with conditional velocity regression. For missing labels, the [objective](src/loss.py) marginalizes over eight edge-conditioned likelihoods using log-sum-exp. A four-step autoregressive loss trains short continuations. [Derivation and implementation](docs/HANDOFF.md)
+For labeled steps, training combines edge cross-entropy with conditional velocity regression. For missing labels, the [objective](src/loss.py) marginalizes over eight edge-conditioned likelihoods using log-sum-exp. A four-step autoregressive loss trains short continuations.
 
 **Vision.** An ImageNet-initialized ResNet-18 through layer 3 supplies 64 spatial tokens. We fine-tune the backbone with frozen batch normalization statistics. During [distillation](src/distill.py), a frozen state teacher supplies the edge distribution and conditional velocities. The student retains the demonstration objective and adds KL and velocity losses with weights 0.2 and 0.25. Only RGB and pusher proprioception are required at inference.
 
@@ -79,44 +79,55 @@ edge class       0  (E1)
 next target      [203.773,  99.560]
 ```
 
-[Generation and filtering](docs/DATASET.md) · [Contact labeling](src/contact_labeling.py) · [Physical checker](src/check_chain.py)
+[Generation and filtering](src/build_d1.py) · [Contact labeling](src/contact_labeling.py) · [Physical checker](src/check_chain.py)
 
 ## Experimental results
 
-### Main comparison
+### Frozen confirmation
 
-D1, State6, 100 epochs, seeds 42–44. Select raw or EMA weights on 100 development scenes by highest success within 0.01 of the best mean maximum reward. Break ties by reward, then earlier epoch. Evaluate on the same 200 independent comparison scenes, counting all eight draws for stochastic policies and one rollout for deterministic policies. Values are means ± sample standard deviations across training seeds.
+We fixed the policy configurations, selection rule and checkpoint hashes before drawing **200 new scenes**. We excluded earlier scene IDs and checked initial poses against 8,406 prior signatures. Each checkpoint was evaluated once, with no further selection. Both columns report mean success ± sample standard deviation across training seeds 42–44.
 
-| Policy | Generation | Success |
-|---|---|---:|
-| Continuous | Regress motion directly | 45.17 ± 1.26% |
-| Continuous + Edge Supervision | Predict an edge as an auxiliary task while regressing motion independently | 57.83 ± 13.36% |
-| [Streaming Flow Policy](https://github.com/siddancha/streaming-flow-policy) (adapted) | Adapt the streaming velocity model to the same action-imitation task | 61.00 ± 2.78% |
-| Fully Discrete | Sample an edge, classify each displacement axis into 513 bins | 83.65 ± 2.12% |
-| **HSP (ours)** | **Sample an edge, generate continuous velocity** | **89.04 ± 0.56%** |
+| State policy | Original comparison | Frozen confirmation |
+|---|---:|---:|
+| Continuous | 45.17 ± 1.26% | 46.00 ± 1.00% |
+| Continuous + Edge Supervision | 57.83 ± 13.36% | 58.00 ± 20.54% |
+| [Streaming Flow Policy](https://github.com/siddancha/streaming-flow-policy) (adapted) | 61.00 ± 2.78% | 58.17 ± 5.92% |
+| Fully Discrete | 83.65 ± 2.12% | 82.69 ± 1.11% |
+| **HSP (ours)** | **89.04 ± 0.56%** | **91.06 ± 0.77%** |
 
-[Selected checkpoints and metrics](results/independent_test.csv) · [21,000 episode scores](results/episodes.csv) · [Paired intervals](results/paired_ci.csv)
+All state policies use D1, State6 and 100 epochs. On 100 development scenes, we selected the raw or EMA checkpoint with the highest success within 0.01 of the best mean maximum reward, breaking ties by reward and then earlier epoch. Each evaluation set has 200 scenes. We count all eight draws per scene for stochastic policies and one rollout for deterministic policies.
+
+**Confirmation:** [23 frozen checkpoints](results/confirmation/runs.csv) · [24,200 rollout scores, contact records and manifests](results/confirmation/records.zip?raw=true) · [Paired intervals](results/confirmation/paired.csv)
+
+**Original:** [Run metrics](results/independent_test.csv) · [21,000 episode scores](results/episodes.csv) · [Paired intervals](results/paired_ci.csv)
 
 ### Hybrid vs. fully discrete
 
-![Success, conditional completion and contact-chain comparison](docs/comparison.svg)
+![Frozen confirmation results for task success, finishing and contact chains](docs/comparison.svg)
 
-Both reach over 90% coverage about 96% of the time. HSP finishes more often from there and reduces mean action third differences by **50.8%**. Its success advantage is **5.40 percentage points** (paired scene bootstrap 95% interval +3.71 to +7.04). The fully discrete policy has slightly higher mean maximum reward, 0.9840 vs. 0.9819.
+HSP outperformed Fully Discrete in all three seeds, gaining **8.38 percentage points** on the confirmation set (95% paired interval +6.46 to +10.13). Both frequently exceeded 90% coverage (96.79% vs. 95.79%). Among those rollouts, HSP finished more often (94.08% vs. 86.32%). Mean action third differences were **50.7% lower** (2.029 vs. 4.114). Discretization also changes the loss and decoding rule, so the comparison cannot isolate quantization alone.
 
-[Joint chain success](results/chain.csv) uses **only the first draw** in each scene. A stable event requires at least three successive steps on one unambiguous edge. A majority of predictions in the preceding contact-free window of up to eight steps must match. A rollout needs at least one scorable event, all scorable events correct, valid termination and task success.
+Joint chain success was **80.67% vs. 60.83%**. It uses only the first draw per scene. Each stable event requires at least three successive steps on one unambiguous edge. A majority of predictions in the preceding contact-free window of up to eight steps must match. A rollout needs at least one scorable event, all scorable events correct, valid termination and task success.
 
 ### Physical intervention
 
-On matched prefixes, overriding the decision for 12 steps increased hits on the second-nearest reachable edge from **22.19% to 55.69%**. A hit requires three consecutive unique contacts within 32 steps. Task success fell from 91.26% to 87.30%. Steering contact can disrupt the original plan. [789 triggered pairs](results/intervention_trials.csv) · [Scene-weighted statistics](results/intervention.csv)
+On matched development-set prefixes, overriding the decision for 12 steps increased hits on the second-nearest reachable edge from **22.19% to 55.69%**. A hit requires three consecutive unique contacts within 32 steps. Task success fell from 91.26% to 87.30%. Steering contact can disrupt the original plan. [789 triggered pairs](results/intervention_trials.csv) · [Scene-weighted statistics](results/intervention.csv)
 
 ### Visual policy distillation
 
-| RGB policy | Deployed parameters | Success | Severe failure |
+| RGB policy | Parameters | Original comparison | Frozen confirmation |
 |---|---:|---:|---:|
-| Visual HSP | 6.21M | 58.17 ± 1.76% | 24.42% |
-| **Visual HSP + Distillation** | **6.21M** | **73.38 ± 4.03%** | **14.94%** |
+| Visual HSP | 6.21M | 58.17 ± 1.76% | 59.65 ± 3.32% |
+| **Visual HSP + Distillation** | **6.21M** | **73.38 ± 4.03%** | **73.73 ± 2.45%** |
 
-Distillation improved all three seeds, averaging **+15.21 points** (95% interval +12.60 to +17.88). Mean action third differences rose from 1.60 to 1.77. Both bootstrap intervals use 5,000 scene resamples conditional on the three training seeds.
+Distillation improved every seed on the confirmation set, averaging **+14.08 points** (95% paired interval +11.77 to +16.44). Severe failures fell from 22.92% to 14.29%, while mean action third differences rose from 1.603 to 1.789. Intervals use 5,000 paired scene resamples, conditional on the three training seeds.
+
+<details>
+<summary>Secondary data comparison · seed 42 only</summary>
+
+With the same teacher and optimization budget, the distilled student achieved 71.06% on D1, 72.88% with additional expert data (D2-N) and 75.31% with recovery data (D2-PR). The D2-PR advantage over D2-N was 2.44 points (95% paired scene interval −1.44 to +6.44). The evidence remains inconclusive. These two additional runs are excluded from the three-seed averages.
+
+</details>
 
 ## Getting started
 
@@ -162,7 +173,9 @@ python3 src/verify.py
 python3 src/report.py
 ```
 
-**Rebuild D1 (optional).** Follow [the pinned data environment and commands](docs/DATASET.md) to obtain the human archive, then run these in that environment with fresh output directories. Training uses the bundled, hash-checked D1 by default.
+The report verifies archived confirmation scores and regenerates the chart. To reproduce the six confirmation intervals with NumPy, run `python src/confirmation.py`. These scripts read saved data without repeating policy inference. The training commands below use the original comparison scenes.
+
+**Rebuild D1 (optional).** Use the [human demonstration archive](https://diffusion-policy.cs.columbia.edu/data/training/pusht.zip) at `runs/pusht.zip` and fresh output directories. Training uses the bundled, hash-checked D1 by default.
 
 ```bash
 python src/expert_v3.py --seeds data/expert_seeds.txt --workers 6 --out runs/expert
@@ -193,7 +206,7 @@ for model in S-R PolicyKD; do
 done
 ```
 
-Evaluation writes `test.csv` and first-draw trajectories in `final_rows.npz` inside each run directory. The checker replays those targets in physics and writes `chain.csv`. [Adapted Streaming Flow Policy setup](docs/HANDOFF.md#外部对照-sfp2) use a pinned upstream network. Full training requires CUDA.
+Evaluation writes `test.csv` and first-draw trajectories in `final_rows.npz` inside each run directory. The checker replays those targets in physics and writes `chain.csv`. The [adapted Streaming Flow Policy](src/sfp2.py) uses a [pinned network](https://github.com/siddancha/streaming-flow-policy/blob/ea08aa9bf24fe9960abc85d5ed69023ce7a91cc8/streaming_flow_policy/pusht/dp_state_notebook/network.py) saved as `src/sfp_upstream.py`. Full training requires CUDA.
 
 ## Repository structure
 
@@ -201,6 +214,6 @@ Evaluation writes `test.csv` and first-draw trajectories in `final_rows.npz` ins
 |---|---|
 | [src/](src/) · [config](src/config/) | Training, inference, evaluation, physical replay and frozen scene pools |
 | [data/](data/) · [models/](models/) | D1, split metadata and the released state checkpoint |
-| [results/](results/) | Episode scores, [contact records](results/contact_events.csv), interventions and [latency](results/latency.csv) |
-| [docs/](docs/) | [Implementation notes](docs/HANDOFF.md), [dataset guide](docs/DATASET.md), [demos](docs/demo/) and [assignment](docs/HPC-Assignment.pdf) |
+| [results/](results/) | [Confirmation evidence](results/confirmation/), original episode scores, [contact records](results/contact_events.csv), interventions and [latency](results/latency.csv) |
+| [docs/](docs/) | [Confirmation figure](docs/comparison.svg), [demos](docs/demo/) and [assignment](docs/HPC-Assignment.pdf) |
 | [AI usage](ai_usage.md) | Research assistance and verification scope |

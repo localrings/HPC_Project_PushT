@@ -1,6 +1,6 @@
 # AI 辅助研究记录
 
-[返回项目](README.md) · [复现说明](docs/HANDOFF.md)
+[返回项目](README.md) · [复现说明](README.md#reproduction)
 
 项目组提出研究问题、设计对照并决定展示范围。Codex 协助实现实验、运行检查、整理数据和撰写文档。以下按可核验的产出记录协作过程。
 

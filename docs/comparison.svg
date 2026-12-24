@@ -3,19 +3,19 @@
 <g font-family="Arial, sans-serif" font-size="19" fill="#ecf4ff">
 <text x="30" y="103">Task success</text>
 <text x="265" y="40" fill="#74adff" font-weight="bold">Fully Discrete</text>
-<rect x="265" y="72" rx="5" width="476.781" height="17" fill="#74adff"/>
-<text x="945" y="87" text-anchor="end" fill="#74adff">83.65%</text>
+<rect x="265" y="72" rx="5" width="471.319" height="17" fill="#74adff"/>
+<text x="945" y="87" text-anchor="end" fill="#74adff">82.69%</text>
 <text x="475" y="40" fill="#45dba4" font-weight="bold">HSP</text>
-<rect x="265" y="101" rx="5" width="507.537" height="17" fill="#45dba4"/>
-<text x="945" y="116" text-anchor="end" fill="#45dba4">89.04%</text>
+<rect x="265" y="101" rx="5" width="519.056" height="17" fill="#45dba4"/>
+<text x="945" y="116" text-anchor="end" fill="#45dba4">91.06%</text>
 <text x="30" y="193">Finish after 90%</text>
-<rect x="265" y="162" rx="5" width="497.504" height="17" fill="#74adff"/>
-<text x="945" y="177" text-anchor="end" fill="#74adff">87.28%</text>
-<rect x="265" y="191" rx="5" width="529.717" height="17" fill="#45dba4"/>
-<text x="945" y="206" text-anchor="end" fill="#45dba4">92.93%</text>
+<rect x="265" y="162" rx="5" width="492.035" height="17" fill="#74adff"/>
+<text x="945" y="177" text-anchor="end" fill="#74adff">86.32%</text>
+<rect x="265" y="191" rx="5" width="536.259" height="17" fill="#45dba4"/>
+<text x="945" y="206" text-anchor="end" fill="#45dba4">94.08%</text>
 <text x="30" y="283">Joint chain success</text>
-<rect x="265" y="252" rx="5" width="330.600" height="17" fill="#74adff"/>
-<text x="945" y="267" text-anchor="end" fill="#74adff">58.00%</text>
-<rect x="265" y="281" rx="5" width="433.200" height="17" fill="#45dba4"/>
-<text x="945" y="296" text-anchor="end" fill="#45dba4">76.00%</text>
+<rect x="265" y="252" rx="5" width="346.750" height="17" fill="#74adff"/>
+<text x="945" y="267" text-anchor="end" fill="#74adff">60.83%</text>
+<rect x="265" y="281" rx="5" width="459.800" height="17" fill="#45dba4"/>
+<text x="945" y="296" text-anchor="end" fill="#45dba4">80.67%</text>
 </g></svg>

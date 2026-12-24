@@ -4,6 +4,7 @@ from pathlib import Path
 from statistics import mean, stdev
 import csv
 from verify import verify
+from confirmation import validate
 
 DISPLAY = {
     "S-B0": "Continuous",
@@ -11,6 +12,8 @@ DISPLAY = {
     "SFP2": "Streaming Flow Policy (adapted)",
     "S-Discrete": "Fully Discrete",
     "S-R": "HSP",
+    "D2-N": "Visual HSP + Distillation (D2-N)",
+    "D2-PR": "Visual HSP + Distillation (D2-PR)",
     "RGB": "Visual HSP",
     "PolicyKD": "Visual HSP + Distillation",
 }
@@ -60,6 +63,12 @@ def main():
             scene[s].append(int(trial[arm]["hit_alternative"]))
         print(arm, "target hit", format(mean(map(mean, scene.values())), ".2%"))
 
+    stats, joint, _ = validate()
+    for key, data in stats.items():
+        s = [a[0] for a in data]
+        spread = f" ± {stdev(s):.2%}" if len(s) > 1 else " (seed 42 only)"
+        print(f"{DISPLAY[key]:36} {mean(s):.2%}{spread}")
+
     svg = ['<svg xmlns="http://www.w3.org/2000/svg" width="980" height="338" viewBox="0 0 980 338">',
            '<rect width="980" height="338" rx="18" fill="#102035"/>',
            '<g font-family="Arial, sans-serif" font-size="19" fill="#ecf4ff">']
@@ -68,7 +77,7 @@ def main():
         svg.append(f'<text x="30" y="{y+17}">{name}</text>')
         for j, (m, color) in enumerate([("S-Discrete", "#74adff"), ("S-R", "#45dba4")]):
             if i == 2:
-                value = mean(mean(a) for k, a in joint.items() if group(k) == m)
+                value = mean(mean(a) for k, a in joint.items() if '_D1_' in k and group(k) == m)
             else:
                 value = mean(r[i] for r in stats[m])
             if not i:
