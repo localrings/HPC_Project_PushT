@@ -33,26 +33,13 @@ These are [selected held-out examples](docs/replays.csv). End cards report aggre
 
 ## Method
 
-```mermaid
-flowchart LR
-  O["Observation + previous action"] --> T["Streaming Transformer"]
-  H["Recurrent state"] --> T
-  T --> H
-  T --> C["Sample one of 8 edges"]
-  T --> V["Conditional velocity"]
-  C --> V
-  V --> A["Update 2D target"]
-  A --> E["Physics"]
-  E --> O
-  style C fill:#ddebff,stroke:#2671dc,color:#112238
-  style V fill:#caf3e1,stroke:#148963,color:#112238
-```
+![Hybrid Streaming Policy with a sampled edge conditioning the velocity head and a 10 Hz feedback loop](docs/architecture.svg)
 
 $$
 p_\theta(c_t,a_t\mid h_t)=p_\theta(c_t\mid h_t)\,p_\theta(a_t\mid h_t,c_t).
 $$
 
-The Transformer updates one recurrent state from the current observation and previous target. The contact head samples one of eight edges. The velocity head uses the updated state, previous target, flow phase and sampled edge to predict $v_t$. The normalized target advances by $v_t/16$. HSP clips the resulting pixel coordinates to the workspace.
+The Transformer updates one recurrent state from the current observation and previous target. The contact head samples one of eight edges. The velocity head uses the updated state, previous target, flow phase $\tau_t$ and sampled edge to predict $v_t$. The normalized target advances by $v_t/16$. HSP clips the resulting pixel coordinates to the workspace.
 
 For labeled steps, training combines edge cross-entropy with conditional velocity regression. For missing labels, the [objective](src/loss.py) marginalizes over eight edge-conditioned likelihoods using log-sum-exp. A four-step autoregressive loss trains short continuations.
 
@@ -74,17 +61,19 @@ For labeled steps, training combines edge cross-entropy with conditional velocit
 
 ## Experimental results
 
-### Held-out evaluation
+We evaluated D1 policies on 200 held-out PushT scenes. Success is the mean ± sample standard deviation across training seeds 42–44. Severe failure means peak coverage below 80%. [Joint success](docs/evaluation.md#joint-chain-success) requires task completion and a correct contact chain on the first draw per scene. A dash marks an unreported metric.
 
-We evaluated selected checkpoints on 200 additional held-out PushT scenes. The state and vision tables report mean success ± sample standard deviation across training seeds 42–44. State policies trained on D1 with State6 observations for 100 epochs.
+### State policies
 
-| State policy | Original comparison | Held-out evaluation |
-|---|---:|---:|
-| Continuous | 45.17 ± 1.26% | 46.00 ± 1.00% |
-| Continuous + Edge Supervision | 57.83 ± 13.36% | 58.00 ± 20.54% |
-| [Streaming Flow Policy](https://github.com/siddancha/streaming-flow-policy) (adapted) | 61.00 ± 2.78% | 58.17 ± 5.92% |
-| Fully Discrete | 83.65 ± 2.12% | 82.69 ± 1.11% |
-| **HSP (ours)** | **89.04 ± 0.56%** | **91.06 ± 0.77%** |
+All state policies use State6 observations and train for 100 epochs.
+
+| Policy | Success ↑ | Severe failure ↓ | Joint success ↑ |
+|---|---:|---:|---:|
+| Continuous | 46.00 ± 1.00% | 11.17% | — |
+| Continuous + Edge Supervision | 58.00 ± 20.54% | 9.67% | — |
+| [SFP](https://github.com/siddancha/streaming-flow-policy) (adapted) | 58.17 ± 5.92% | 11.33% | — |
+| Fully Discrete | 82.69 ± 1.11% | 2.29% | 60.83% |
+| **HSP** | **91.06 ± 0.77%** | **1.85%** | **80.67%** |
 
 [Evaluation protocol](docs/evaluation.md) · [Per-run results](results/confirmation/runs.csv) · [Paired intervals](results/confirmation/paired.csv) · [Rollout records](results/confirmation/records.zip?raw=true)
 
@@ -94,7 +83,7 @@ We evaluated selected checkpoints on 200 additional held-out PushT scenes. The s
 
 Both policies share the streaming backbone and differ in action representation, training objective and decoding rule. HSP improved success across all three seeds by an average of **8.38 percentage points** (paired 95% interval +6.46 to +10.13).
 
-Once coverage passed 90%, HSP finished **94.08%** of rollouts versus **86.32%** for Fully Discrete. Its mean action third difference was **50.7% lower** (2.029 vs. 4.114). On the first draw per scene, **80.67%** of HSP rollouts completed the task with every scored contact decision correct, versus **60.83%** for Fully Discrete. [Chain scoring](docs/evaluation.md#joint-chain-success)
+Once coverage passed 90%, HSP finished **94.08%** of rollouts versus **86.32%** for Fully Discrete. Its mean action third difference was **50.7% lower** (2.029 vs. 4.114).
 
 ### Physical intervention
 
@@ -102,12 +91,14 @@ Forcing the second-nearest reachable edge for 12 steps raised its stable contact
 
 ### State-to-Vision Distillation
 
-| RGB policy | Parameters | Original comparison | Held-out evaluation |
-|---|---:|---:|---:|
-| Visual HSP | 6.21M | 58.17 ± 1.76% | 59.65 ± 3.32% |
-| **Visual HSP + Distillation** | **6.21M** | **73.38 ± 4.03%** | **73.73 ± 2.45%** |
+Both visual policies use 128 × 128 RGB images and pusher proprioception at inference. Only the distilled policy receives supervision from a privileged-state teacher during training.
 
-Distillation improved every seed on held-out scenes, averaging **+14.08 points** (95% paired interval +11.77 to +16.44). Severe failures fell from 22.92% to 14.29%, while mean action third differences rose from 1.603 to 1.789.
+| Policy | Success ↑ | Severe failure ↓ | Joint success ↑ |
+|---|---:|---:|---:|
+| Visual HSP | 59.65 ± 3.32% | 22.92% | 35.17% |
+| **Visual HSP + KD** | **73.73 ± 2.45%** | **14.29%** | **46.00%** |
+
+Distillation improved success across all three seeds by an average of **14.08 percentage points** (paired 95% interval +11.77 to +16.44). Joint success rose by **10.83 points**, while the mean action third difference increased from 1.603 to 1.789.
 
 ### Streaming control latency
 

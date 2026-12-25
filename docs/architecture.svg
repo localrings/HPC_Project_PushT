@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="548" viewBox="0 0 1080 548" role="img" aria-labelledby="title description">
+  <title id="title">Hybrid Streaming Policy</title>
+  <desc id="description">The Transformer updates one recurrent state. The discrete head samples an edge that conditions continuous motion. A 2D target drives the PushT simulator, which returns the next observation at 10 Hz.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#77899f"/></marker>
+    <marker id="blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#2567d8"/></marker>
+    <style>
+      text{font-family:Arial,Helvetica,sans-serif;text-anchor:middle;font-size:19px;fill:#182537}
+      .heading{font-weight:700;font-size:21px}
+      .label{font-size:17px;fill:#465971}
+      .wire{fill:none;stroke:#77899f;stroke-width:2;marker-end:url(#arrow)}
+      .loop{stroke-dasharray:6 5}
+      .input{fill:#f5f7fa;stroke:#afbbca;stroke-width:1.5}
+      .math{font-family:Georgia,'Times New Roman',serif;font-size:22px;font-style:italic}
+      .index{font-size:15px;baseline-shift:sub}
+    </style>
+  </defs>
+  <rect x="1" y="1" width="1078" height="546" rx="18" fill="#fff" stroke="#d9e0e9"/>
+  <text x="540" y="40" style="font-weight:700;font-size:25px">Hybrid Streaming Policy</text>
+  <g class="input">
+    <rect x="55" y="78" width="262" height="81" rx="10"/>
+    <rect x="337" y="78" width="235" height="81" rx="10"/>
+    <rect x="592" y="78" width="235" height="81" rx="10"/>
+  </g>
+  <text class="heading" x="186" y="110">Observation</text>
+  <text class="label" x="186" y="137">State or RGB + proprioception</text>
+  <text class="heading" x="455" y="110">Previous target</text>
+  <text class="math" x="455" y="136">a<tspan class="index">t−1</tspan></text>
+  <text class="heading" x="710" y="110">Recurrent state</text>
+  <text class="math" x="710" y="136">h<tspan class="index">t−1</tspan></text>
+  <path class="wire" d="M186 160V194"/><path class="wire" d="M455 160V194"/><path class="wire" d="M710 160V194"/>
+  <rect x="55" y="197" width="772" height="69" rx="10" fill="#e9eef5" stroke="#8799b0" stroke-width="1.6"/>
+  <text class="heading" x="441" y="225">Streaming Transformer</text>
+  <text x="441" y="251" class="label">Update context hₜ</text>
+  <path class="wire loop" d="M828 232H916V63H710V76"/>
+  <text x="975" y="153" class="label">Next step</text>
+  <path class="wire" d="M215 267V303"/><path class="wire" d="M667 267V303"/>
+  <rect x="55" y="306" width="320" height="104" rx="10" fill="#eef5ff" stroke="#3479db" stroke-width="1.8"/>
+  <text class="heading" x="215" y="334" style="fill:#205eb8">Discrete head</text>
+  <text class="math" x="215" y="362">p(c<tspan class="index">t</tspan> | h<tspan class="index">t</tspan>)</text>
+  <g fill="#c8ddfc" stroke="#548de5">
+    <rect x="116" y="379" width="20" height="17" rx="3"/><rect x="141" y="379" width="20" height="17" rx="3"/>
+    <rect x="166" y="379" width="20" height="17" rx="3"/><rect x="191" y="379" width="20" height="17" rx="3"/>
+    <rect x="216" y="379" width="20" height="17" rx="3" fill="#2567d8"/><rect x="241" y="379" width="20" height="17" rx="3"/>
+    <rect x="266" y="379" width="20" height="17" rx="3"/><rect x="291" y="379" width="20" height="17" rx="3"/>
+  </g>
+  <text x="441" y="345" style="fill:#205eb8;font-size:17px">Sample cₜ</text>
+  <path d="M376 359H503" fill="none" stroke="#2567d8" stroke-width="3" marker-end="url(#blue)"/>
+  <rect x="507" y="306" width="320" height="104" rx="10" fill="#eaf8f2" stroke="#11936e" stroke-width="1.8"/>
+  <text class="heading" x="667" y="334" style="fill:#08795b">Continuous head</text>
+  <text class="math" x="667" y="362">v<tspan class="index">t</tspan> = f(h<tspan class="index">t</tspan>, a<tspan class="index">t−1</tspan>, τ<tspan class="index">t</tspan>, c<tspan class="index">t</tspan>)</text>
+  <text x="667" y="392" class="label">Edge-conditioned velocity</text>
+  <path class="wire" d="M667 411V439"/>
+  <rect x="507" y="442" width="320" height="52" rx="10" fill="#eaf8f2" stroke="#11936e" stroke-width="1.8"/>
+  <text class="math" x="667" y="474">a<tspan class="index">t</tspan> = a<tspan class="index">t−1</tspan> + v<tspan class="index">t</tspan> / 16</text>
+  <path class="wire" d="M828 468H864"/>
+  <rect class="input" x="867" y="353" width="185" height="141" rx="10"/>
+  <g transform="translate(952 401) rotate(-23) scale(.88)">
+    <path d="M-40 -30H40V-10H10V50H-10V-10H-40Z" fill="#647791"/>
+    <path d="M10 50H-10" stroke="#2567d8" stroke-width="5"/>
+    <circle cx="0" cy="65" r="8" fill="#182537"/>
+    <path d="M0 64V52M-4 56L0 52 4 56" fill="none" stroke="#13b888" stroke-width="3"/>
+  </g>
+  <text class="label" x="959" y="484">PushT physics</text>
+  <path class="wire loop" d="M960 495V522H28V119H53"/>
+  <text class="label" x="268" y="510">Physical feedback · 10 Hz</text>
+</svg>
