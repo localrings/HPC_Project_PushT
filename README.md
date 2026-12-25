@@ -33,26 +33,7 @@ These are [selected held-out examples](docs/replays.csv). End cards report aggre
 
 ## Method
 
-```mermaid
-flowchart TD
-  O["Observation<br/>State or RGB + proprio"]
-  A["Previous target<br/>aₜ₋₁"]
-  H["Recurrent state<br/>hₜ₋₁"]
-  H <--> T["Streaming Transformer · hₜ"]
-  A --> T
-  O --> T
-  T --> D["Discrete head<br/>8 contact edges"]
-  T --> V["Continuous head<br/>Conditional velocity vₜ"]
-  D -->|Sample cₜ| V
-  V --> U["aₜ = aₜ₋₁ + vₜ / 16"]
-  U --> P["PushT physics"]
-  P -. Feedback · 10 Hz .-> O
-  classDef neutral fill:#f5f7fa,stroke:#9aaabd,color:#182537
-  class H,A,O,T,P neutral
-  style D fill:#ddebff,stroke:#2671dc,color:#112238
-  style V fill:#caf3e1,stroke:#148963,color:#112238
-  style U fill:#caf3e1,stroke:#148963,color:#112238
-```
+![Hybrid Streaming Policy with a sampled edge conditioning the velocity head and a 10 Hz feedback loop](docs/architecture.svg)
 
 $$
 p_\theta(c_t,a_t\mid h_t)=p_\theta(c_t\mid h_t)\,p_\theta(a_t\mid h_t,c_t).
