@@ -1,0 +1,17 @@
+.DS_Store
+__pycache__/
+*.pyc
+.env*
+.venv/
+*.pem
+*.key
+/data/vision/
+/data/D2-*.npz
+/runs/
+/logs/
+/weights/
+
+/src/sfp_upstream.py
+/rollout.csv
+
+/models/*.pt

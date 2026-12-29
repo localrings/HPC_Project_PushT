@@ -1,0 +1,54 @@
+{
+  "PolicyKD_D1_42_R2": {
+    "gpu": "NVIDIA RPBZZZ6",
+    "torch": "2.8.0+cu128",
+    "cuda": "12.8",
+    "batch": 1,
+    "warmup": 100,
+    "samples": 1000,
+    "dtype": "float32",
+    "autocast": false,
+    "matmul_tf32": false,
+    "cudnn_tf32": true,
+    "checkpoint": "f75f9122c5df877dc3ac5f1d111e0257819e3fecb749bd3bd31ceaa2af94b3ed"
+  },
+  "S-Discrete_D1_42": {
+    "gpu": "NVIDIA RPBZZZ6",
+    "torch": "2.8.0+cu128",
+    "cuda": "12.8",
+    "batch": 1,
+    "warmup": 100,
+    "samples": 1000,
+    "dtype": "float32",
+    "autocast": false,
+    "matmul_tf32": false,
+    "cudnn_tf32": true,
+    "checkpoint": "905387974eab5aaa071b6096716683fc467db4a7a0d4d03df44d51c3f253523f"
+  },
+  "S-R_D1_42_v7": {
+    "gpu": "NVIDIA RPBZZZ6",
+    "torch": "2.8.0+cu128",
+    "cuda": "12.8",
+    "batch": 1,
+    "warmup": 100,
+    "samples": 1000,
+    "dtype": "float32",
+    "autocast": false,
+    "matmul_tf32": false,
+    "cudnn_tf32": true,
+    "checkpoint": "093d432e49ac6003b752527b19ec4821ad3a6c715380d89cd39ebcefec516c91"
+  },
+  "SFP2_D1_42": {
+    "gpu": "NVIDIA RPBZZZ6",
+    "torch": "2.8.0+cu128",
+    "cuda": "12.8",
+    "batch": 1,
+    "warmup": 100,
+    "samples": 1000,
+    "dtype": "float32",
+    "autocast": false,
+    "matmul_tf32": false,
+    "cudnn_tf32": true,
+    "checkpoint": "fe974e6b54b22c2cb14b2ce5777e4fe13489eefc1818f40fada71beae1a45652"
+  }
+}
